@@ -466,7 +466,7 @@ function closeMedia() {
 }
 function openFilm(k) {
   const f = FILMS[k]; if (!f) return;
-  openMedia(f.t, `<video src="filmy/${k}.mp4" poster="filmy/${k}.jpg" controls playsinline preload="auto"></video>`);
+  openMedia(f.t, `<video src="filmy/${k}.mp4?v=2" poster="filmy/${k}.jpg?v=2" controls playsinline preload="auto"></video>`);
   $("media").classList.add("film");
   const v = $("mediaBody").querySelector("video");
   v.addEventListener("ended", closeMedia);
