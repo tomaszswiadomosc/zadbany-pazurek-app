@@ -191,24 +191,27 @@ $("installDone").onclick = async () => {
 };
 $("installLater").onclick = () => { ls.set("install_seen", "1"); nextStep(); };
 
-// ---------- Krok 5: zdjęcie dnia 1 ----------
-const photo1 = { a: null, b: null };
+// ---------- Krok 5: zdjęcia na start (lewa i prawa dłoń osobno) ----------
+const HAND = { L: "lewa", P: "prawa" };
+// Strona dłoni jest zapisana w nazwie pliku (…-lewa.jpg / …-prawa.jpg); starsze zdjęcia nie mają jej wcale.
+function handOf(p) { const m = /-(lewa|prawa)\.jpg$/.exec(p.path || ""); return m ? m[1] : ""; }
+const photo1 = { L: null, P: null };
 function pickPhoto1(input, box, key, alt) {
   $(input).onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     photo1[key] = await compress(f);
     $(box).querySelectorAll("img").forEach(i => i.remove());
     $(box).insertAdjacentHTML("beforeend", `<img alt="${alt}" src="${URL.createObjectURL(photo1[key])}">`);
-    $("photo1Next").disabled = false;
+    $("photo1Next").disabled = !(photo1.L && photo1.P);
   };
 }
-pickPhoto1("file1", "ph1big", "a", "Zdjęcie dłoni na start");
-pickPhoto1("file1b", "ph1b", "b", "Drugie zdjęcie na start");
+pickPhoto1("file1L", "ph1L", "L", "Lewa dłoń na start");
+pickPhoto1("file1P", "ph1P", "P", "Prawa dłoń na start");
 $("photo1Next").onclick = async () => {
   $("photo1Next").disabled = true;
-  for (const k of ["a", "b"]) {
+  for (const k of ["L", "P"]) {
     if (!photo1[k]) continue;
-    if (!(await uploadPhoto(photo1[k]))) { $("photo1Next").disabled = false; return; }
+    if (!(await uploadPhoto(photo1[k], HAND[k]))) { $("photo1Next").disabled = false; return; }
     photo1[k] = null;
   }
   go("dzis");
@@ -248,8 +251,8 @@ function compress(file) {
     img.src = URL.createObjectURL(file);
   });
 }
-async function uploadPhoto(blob) {
-  const path = `${S.user.id}/${Date.now()}.jpg`;
+async function uploadPhoto(blob, hand) {
+  const path = `${S.user.id}/${Date.now()}${hand ? "-" + hand : ""}.jpg`;
   const up = await sb.storage.from("photos").upload(path, blob, { contentType: "image/jpeg" });
   if (up.error) { fail(up.error); return false; }
   const { data, error } = await sb.from("photos").insert({ user_id: S.user.id, day: dayRaw(), path }).select().single();
@@ -768,8 +771,18 @@ function renderMilestone(d) {
   if ($("msDip")) $("msDip").onclick = diploma;
   $("msClose").onclick = () => { lsSet(msKey(m.d), "1"); $("msCard").hidden = true; };
 }
+// Pierwsze i ostatnie zdjęcie tej samej dłoni (gdy zdjęcia mają stronę dłoni)
+function beforeAfterPair() {
+  const all = S.photos.slice().sort((a, b) => a.day - b.day);
+  for (const h of ["lewa", "prawa", ""]) {
+    const list = all.filter(p => handOf(p) === h);
+    if (list.length > 1 && list.at(-1).day > list[0].day) return [list[0], list.at(-1)];
+  }
+  const f = all[0], l = all.at(-1);
+  return f && l && l.day > f.day ? [f, l] : [f, null];
+}
 async function openBeforeAfter() {
-  const first = S.photos[0], last = S.photos.length > 1 ? S.photos.at(-1) : null;
+  const [first, last] = beforeAfterPair();
   if (!first || !last) { toast("Potrzebujesz co najmniej dwóch zdjęć. Dodaj dzisiejsze w zakładce Postęp."); return go("postep"); }
   const [a, b] = await Promise.all([signed(first.path), signed(last.path)]);
   openMedia("Twoje dłonie: przed i po", `<div class="ba"><figure><img src="${a}" alt="Dzień ${first.day}"><figcaption>Dzień ${first.day}</figcaption></figure><figure><img src="${b}" alt="Dzień ${last.day}"><figcaption>Dzień ${last.day}</figcaption></figure></div>`);
@@ -873,16 +886,25 @@ async function renderPostep() {
     $("svTable").innerHTML = `<div class="tablewrap"><table><thead><tr><th>Kiedy</th><th>Dziennie</th><th>Chęć</th><th>Wstyd</th></tr></thead><tbody>${rows}</tbody></table></div>${change}`;
   }
 
-  const first = S.photos[0], later = S.photos.filter(p => first && p.day > first.day), last = later.length ? later.at(-1) : null;
+  const capt = p => `Dzień ${p.day}${handOf(p) ? " · " + handOf(p) : ""}`;
   $("phAllWrap").hidden = S.photos.length < 2;
   if (S.photos.length >= 2) {
     const { data } = await sb.storage.from("photos").createSignedUrls(S.photos.map(p => p.path), 3600);
-    $("phAll").innerHTML = S.photos.map((p, i) => `<figure><img alt="Dłonie, dzień ${p.day}" src="${(data && data[i] && data[i].signedUrl) || ""}"><figcaption>Dzień ${p.day}</figcaption></figure>`).join("");
+    $("phAll").innerHTML = S.photos.map((p, i) => `<figure><img alt="Dłonie, ${capt(p)}" src="${(data && data[i] && data[i].signedUrl) || ""}"><figcaption>${capt(p)}</figcaption></figure>`).join("");
   }
-  if (first) { const u = await signed(first.path); if (u) $("phFirst").innerHTML = `<img alt="Dłonie, dzień ${first.day}" src="${u}">`; }
-  if (last) { const u = await signed(last.path); if (u) { $("phLast").querySelectorAll("img").forEach(i => i.remove()); $("phLast").insertAdjacentHTML("beforeend", `<img alt="Dłonie, dzień ${last.day}" src="${u}">`); } }
+  // Kafelki: dzisiejsze zdjęcie danej dłoni, jeśli już jest
+  const today = dayRaw();
+  for (const [k, h] of [["L", "lewa"], ["P", "prawa"]]) {
+    const box = $("ph" + k); box.querySelectorAll("img,.ph-cap").forEach(i => i.remove());
+    const p = S.photos.filter(x => handOf(x) === h && x.day === today).at(-1);
+    if (p) { const u = await signed(p.path); if (u) box.insertAdjacentHTML("beforeend", `<img alt="${h} dłoń, dzień ${p.day}" src="${u}"><span class="ph-cap">${h[0].toUpperCase() + h.slice(1)} dłoń · dziś ✓</span>`); }
+  }
+  const [a, b] = beforeAfterPair(); $("phCompare").hidden = !(a && b);
 }
-$("fileN").onchange = async e => { const f = e.target.files[0]; if (!f) return; if (await uploadPhoto(await compress(f))) renderPostep(); e.target.value = ""; };
+for (const [k, h] of [["L", "lewa"], ["P", "prawa"]]) {
+  $("file" + k).onchange = async e => { const f = e.target.files[0]; if (!f) return; if (await uploadPhoto(await compress(f), h)) renderPostep(); e.target.value = ""; };
+}
+$("phCompare").onclick = openBeforeAfter;
 $("logout").onclick = () => sb.auth.signOut();
 
 // ---------- Usuń konto (RODO) ----------

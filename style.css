@@ -117,6 +117,10 @@ nav .in{max-width:440px;margin:0 auto;display:grid;grid-template-columns:repeat(
 .photos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ph{aspect-ratio:1;max-width:100%;border:1px dashed #A9C6DC;border-radius:12px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px;color:var(--muted);overflow:hidden;cursor:pointer;background:var(--bg2);padding:8px;position:relative}
 .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.photo-how{margin:6px 0 4px;padding-left:20px;display:grid;gap:6px;font-size:14.5px;line-height:1.45}
+.photo-how b{color:var(--ink,#0E2A44)}
+.photo-howto summary{cursor:pointer;color:var(--accent,#0E92D6);font-size:14px;margin:8px 0 2px}
+.ph .ph-cap{position:absolute;left:0;right:0;bottom:0;background:rgba(14,42,68,.72);color:#fff;font-size:12.5px;padding:5px 6px;z-index:1}
 .thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:6px}
 .thumbs figure{margin:0}
 .thumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block;background:var(--bg2)}

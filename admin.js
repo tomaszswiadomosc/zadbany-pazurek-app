@@ -273,7 +273,10 @@ function renderSurveys() {
 
 async function renderCases() {
   const ok = D.profiles.filter(p => p.consent_case_study);
-  const items = ok.map(p => ({ p, ph: D.photos.filter(x => x.user_id === p.id) })).filter(x => x.ph.length >= 2 && x.ph.at(-1).day > x.ph[0].day);
+  // Porównujemy tę samą dłoń (strona dłoni jest w nazwie pliku: …-lewa.jpg / …-prawa.jpg)
+  const hand = x => (/-(lewa|prawa)\.jpg$/.exec(x.path || "") || [])[1] || "";
+  const pick = list => { for (const h of ["lewa", "prawa", ""]) { const l = list.filter(x => hand(x) === h); if (l.length > 1 && l.at(-1).day > l[0].day) return [l[0], l.at(-1)]; } return list; };
+  const items = ok.map(p => ({ p, ph: pick(D.photos.filter(x => x.user_id === p.id)) })).filter(x => x.ph.length >= 2 && x.ph.at(-1).day > x.ph[0].day);
   if (!items.length) { $("cases").innerHTML = '<p class="small muted">Pojawią się tu osoby ze zgodą, które mają co najmniej 2 zdjęcia.</p>'; return; }
   const cards = await Promise.all(items.map(async ({ p, ph }) => {
     const [a, b] = [ph[0], ph.at(-1)];

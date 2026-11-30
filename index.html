@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Zadbany Pazurek">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=32">
+<link rel="stylesheet" href="style.css?v=33">
 </head>
 <body>
 <div class="app">
@@ -129,12 +129,17 @@
   <section id="s-photo1" class="stack" hidden>
     <div class="label">Krok 5 z 5</div>
     <h1>Zdjęcie na start</h1>
-    <p class="muted">Zrób zdjęcie obu dłoni od góry, palce lekko rozłożone, w dziennym świetle, bez twarzy. Co tydzień powtórzysz je w tym samym miejscu i świetle.</p>
+    <p class="muted">Zrób dwa zdjęcia: osobno lewą i osobno prawą dłoń. Za kilka tygodni porównasz je z kolejnymi.</p>
+    <ol class="photo-how">
+      <li><b>Światło z przodu.</b> Stań przodem do okna albo lampy, tak żeby światło padało prosto na dłoń. Bez lampy błyskowej.</li>
+      <li><b>Z Twojej perspektywy.</b> Patrzysz na dłoń tak, jak widzisz ją na co dzień, i robisz zdjęcie telefonem w drugiej ręce.</li>
+      <li><b>Paznokcie do obiektywu.</b> Lekko zegnij palce, żeby wszystkie paznokcie były dobrze widoczne.</li>
+      <li><b>Dwa zdjęcia:</b> osobno lewa i osobno prawa dłoń. Co tydzień w tym samym miejscu i świetle.</li>
+    </ol>
     <div class="photos">
-      <label class="ph" id="ph1big"><input type="file" accept="image/*" capture="environment" hidden id="file1">Zdjęcie 1<br>obie dłonie od góry</label>
-      <label class="ph" id="ph1b"><input type="file" accept="image/*" capture="environment" hidden id="file1b">Zdjęcie 2 (opcjonalnie)<br>np. z bliska</label>
+      <label class="ph" id="ph1L"><input type="file" accept="image/*" capture="environment" hidden id="file1L"><span class="ph-t">Dodaj zdjęcie<br><b>lewej dłoni</b></span></label>
+      <label class="ph" id="ph1P"><input type="file" accept="image/*" capture="environment" hidden id="file1P"><span class="ph-t">Dodaj zdjęcie<br><b>prawej dłoni</b></span></label>
     </div>
-    <button class="btn ghost" type="button" data-howto-photo>Jak zrobić zdjęcie? Zobacz instrukcję</button>
     <button class="btn" id="photo1Next" disabled>Zaczynam program</button>
     <button class="btn ghost" id="photo1Skip">Zrobię to później</button>
   </section>
@@ -144,7 +149,7 @@
     <div><div class="label" id="weekLbl"></div><h1 id="dayH"></h1></div>
     <div class="note" id="weekBanner" hidden></div>
     <div class="note warn" id="surveyBanner" hidden><b>Czas na ankietę postępu.</b> 3 pytania, 30 sekund. <a href="#" id="surveyGo">Wypełnij teraz</a></div>
-    <div class="note warn" id="photoBanner" hidden>Czas na cotygodniowe zdjęcie dłoni. <a href="#" data-go="postep">Zrób je w zakładce Postęp</a>.</div>
+    <div class="note warn" id="photoBanner" hidden>Czas na cotygodniowe zdjęcia dłoni, lewej i prawej. <a href="#" data-go="postep">Zrób je w zakładce Postęp</a>.</div>
     <div class="card">
       <div class="top"><span class="small muted" id="phaseLbl"></span><span class="small muted" id="pct"></span></div>
       <div class="bar"><span id="progBar"></span></div>
@@ -337,11 +342,19 @@
     <h1>Twój postęp</h1>
     <div class="card"><div class="label">Zdjęcia dłoni (bez twarzy)</div>
       <div class="photos">
-        <div class="ph" id="phFirst">Dzień 1<br>brak zdjęcia</div>
-        <label class="ph" id="phLast"><input type="file" accept="image/*" capture="environment" hidden id="fileN">Dodaj dzisiejsze zdjęcie</label>
+        <label class="ph" id="phL"><input type="file" accept="image/*" capture="environment" hidden id="fileL"><span class="ph-t">Dodaj zdjęcie z dzisiaj<br><b>lewa dłoń</b></span></label>
+        <label class="ph" id="phP"><input type="file" accept="image/*" capture="environment" hidden id="fileP"><span class="ph-t">Dodaj zdjęcie z dzisiaj<br><b>prawa dłoń</b></span></label>
       </div>
-      <a href="#" class="small" data-howto-photo>Jak zrobić zdjęcie i ustawić telefon?</a>
-      <span class="small muted">Co 7 dni, w tym samym miejscu i świetle, obie dłonie od góry. Paznokieć odrasta ok. 3 mm miesięcznie.</span>
+      <details class="photo-howto"><summary>Jak zrobić zdjęcie?</summary>
+    <ol class="photo-how">
+      <li><b>Światło z przodu.</b> Stań przodem do okna albo lampy, tak żeby światło padało prosto na dłoń. Bez lampy błyskowej.</li>
+      <li><b>Z Twojej perspektywy.</b> Patrzysz na dłoń tak, jak widzisz ją na co dzień, i robisz zdjęcie telefonem w drugiej ręce.</li>
+      <li><b>Paznokcie do obiektywu.</b> Lekko zegnij palce, żeby wszystkie paznokcie były dobrze widoczne.</li>
+      <li><b>Dwa zdjęcia:</b> osobno lewa i osobno prawa dłoń. Co tydzień w tym samym miejscu i świetle.</li>
+    </ol>
+      </details>
+      <button class="btn ghost slim" type="button" id="phCompare" hidden>Porównaj start i dziś</button>
+      <span class="small muted">Co 7 dni. Paznokieć odrasta ok. 3 mm miesięcznie.</span>
       <div id="phAllWrap" hidden><div class="label" style="margin-top:12px">Wszystkie zdjęcia</div><div class="thumbs" id="phAll"></div></div></div>
     <div class="card"><div class="label">Ankieta: start i teraz</div><div id="svTable"></div></div>
     <div class="card"><div class="label">Ostatnie 14 dni</div><div class="bars" id="bars"></div>
@@ -389,8 +402,8 @@
 <div class="toast" id="toast" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=32"></script>
-<script src="plan.js?v=32"></script>
-<script src="app.js?v=32"></script>
+<script src="config.js?v=33"></script>
+<script src="plan.js?v=33"></script>
+<script src="app.js?v=33"></script>
 </body>
 </html>
