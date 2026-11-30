@@ -55,7 +55,7 @@ fillChips("svFreq", W.P90_FREQ, W.P90_FREQ.map((_, i) => i)); $("svFreq").datase
 bindChips(document);
 
 // ---------- Logowanie ----------
-// Lista dostępu: do aplikacji logują się tylko osoby z listy (opłacone albo dodane przez trenera).
+// Lista dostępu: do aplikacji wchodzą tylko osoby z listy (opłacone albo dodane przez trenera). Pilnuje tego też baza (bezpieczenstwo.sql).
 // Gdy w bazie nie ma jeszcze funkcji (przed uruchomieniem dostep.sql), aplikacja działa jak dotąd.
 async function accessCheck(rpc, args) {
   const { data, error } = await sb.rpc(rpc, args);
@@ -69,7 +69,7 @@ function showNoAccess() {
 $("noaccessBack").onclick = () => { S.blocked = false; $("loginForm").hidden = false; $("codeForm").hidden = true; show("s-login"); $("email").focus(); };
 $("loginForm").onsubmit = async e => {
   e.preventDefault(); $("loginBtn").disabled = true;
-  if (!(await accessCheck("can_login", { p_email: $("email").value.trim() }))) { $("loginBtn").disabled = false; return showNoAccess(); }
+  // Dostęp sprawdzamy dopiero po zalogowaniu (boot → my_access), żeby nikt z zewnątrz nie sprawdził, czy dany e-mail jest na liście.
   const { error } = await sb.auth.signInWithOtp({ email: $("email").value.trim(), options: { emailRedirectTo: location.origin + location.pathname } });
   $("loginBtn").disabled = false;
   if (error) return toast("Nie udało się wysłać e-maila: " + error.message);
