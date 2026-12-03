@@ -4,7 +4,8 @@ const C = window.P90_CONFIG, W = window;
 const sb = W.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY);
 const $ = id => document.getElementById(id);
 const DAY = 864e5;
-const S = { user: null, profile: null, ev: [], tasks: new Set(), photos: [], drills: [], surveys: [], plans: [], notes: [] };
+const S = { user: null, profile: null, ev: [], tasks: new Set(), photos: [], drills: [], surveys: [], plans: [], notes: [], checkins: [] };
+W.ZP_icons(); const IC = W.ZP_ICON;
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const ls = { get(k) { try { return localStorage.getItem("zp_" + k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem("zp_" + k, v); } catch (e) {} } };
 
@@ -16,8 +17,8 @@ let installPrompt = null;
 W.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installPrompt = e; });
 
 function toast(m) { const t = $("toast"); t.textContent = m; t.hidden = false; clearTimeout(t._t); t._t = setTimeout(() => t.hidden = true, 2800); }
-const SCREENS = ["s-loading", "s-deleted", "s-noaccess", "s-login", "s-onboard", "s-safety", "s-survey", "s-install", "s-photo1", "v-dzis", "v-higiena", "v-plan", "v-zapisz", "v-poslizg", "v-sos", "v-postep"];
-function show(id) { SCREENS.forEach(s => $(s).hidden = s !== id); $("nav").hidden = !id.startsWith("v-"); scrollTo(0, 0); }
+const SCREENS = ["s-loading", "s-deleted", "s-noaccess", "s-login", "s-onboard", "s-safety", "s-q", "s-survey", "s-install", "s-photo1", "v-dzis", "v-higiena", "v-plan", "v-zapisz", "v-poslizg", "v-sos", "v-postep", "v-dziennik", "v-program", "v-profil"];
+function show(id) { SCREENS.forEach(s => $(s).hidden = s !== id); $("nav").hidden = !id.startsWith("v-") || id === "v-sos"; scrollTo(0, 0); }
 function fail(e) { console.error(e); toast("Coś poszło nie tak. Sprawdź internet i spróbuj ponownie."); }
 const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
 const dayRaw = () => W.P90_dayRaw(S.profile.start_date);
@@ -33,7 +34,7 @@ function weekInfo() {
 
 // ---------- Wybór „chipów” ----------
 const sel = {};
-function fillChips(id, arr, values) { $(id).innerHTML = arr.map((x, i) => `<button class="chip" type="button" data-v="${esc(values ? values[i] : x)}">${esc(x)}</button>`).join(""); }
+function fillChips(id, arr, values) { if (!$(id)) return; $(id).innerHTML = arr.map((x, i) => `<button class="chip" type="button" data-v="${esc(values ? values[i] : x)}">${esc(x)}</button>`).join(""); }
 function bindChips(root) {
   root.querySelectorAll(".chips[data-group]").forEach(g => {
     const k = g.dataset.group, single = g.hasAttribute("data-single");
@@ -113,6 +114,7 @@ sb.auth.onAuthStateChange((ev, session) => {
 // Kolejne kroki dołączenia, potem aplikacja
 function nextStep() {
   if (!S.profile.safety_ack_at) return openSafety(true);
+  if (!S.profile.profil2_at && !ls.get("skip_q_" + S.user.id)) return openQ("onb");
   if (!S.surveys.some(s => s.checkpoint === 1)) return openSurvey(1, true);
   if (!isStandalone() && !ls.get("install_seen")) return openInstall();
   if (!S.photos.length && !ls.get("skip_photo1")) return show("s-photo1");
@@ -135,12 +137,12 @@ $("onbForm").onsubmit = async e => {
 let safetyOnboarding = true;
 function openSafety(onb) {
   safetyOnboarding = onb;
-  $("safetyStep").textContent = onb ? "Krok 2 z 5" : "Informacja";
+  $("safetyStep").textContent = onb ? "Krok 2 z 6" : "Informacja";
   $("safetyOk").textContent = onb ? "Rozumiem, chcę kontynuować" : "Wróć";
   show("s-safety");
 }
 $("safetyOk").onclick = async () => {
-  if (!safetyOnboarding) return go("postep");
+  if (!safetyOnboarding) return go("profil");
   const at = new Date().toISOString();
   const { error } = await sb.from("profiles").update({ safety_ack_at: at }).eq("id", S.user.id);
   if (error) return fail(error);
@@ -153,7 +155,7 @@ let surveyCp = 1, surveyOnb = true;
 function openSurvey(cp, onb) {
   surveyCp = cp; surveyOnb = onb;
   resetChips($("s-survey")); $("svUrge").value = 5; $("svUrgeV").textContent = 5; $("svShame").value = 5; $("svShameV").textContent = 5;
-  $("surveyStep").textContent = onb ? "Krok 3 z 5" : `Ankieta · dzień ${cp}`;
+  $("surveyStep").textContent = onb ? "Krok 4 z 6" : `Ankieta · dzień ${cp}`;
   $("surveyH").textContent = cp === 1 ? "Gdzie jesteś na starcie" : `Jak jest po ${cp} dniach`;
   $("svLater").hidden = onb;
   show("s-survey");
@@ -230,8 +232,10 @@ async function loadData() {
     sb.from("if_then_plans").select("*").eq("user_id", uid).order("created_at"),
     sb.from("day_notes").select("*").eq("user_id", uid).order("day"),
     sb.from("spotkania").select("*").eq("id", 1).maybeSingle(),
-    sb.from("hygiene_done").select("day,item").eq("user_id", uid)
+    sb.from("hygiene_done").select("day,item").eq("user_id", uid),
+    sb.from("checkins").select("day,status").eq("user_id", uid)
   ]);
+  S.checkins = r[9].error ? [] : r[9].data;
   S.hyg = new Set(r[8].error ? [] : r[8].data.map(x => x.day + ":" + x.item));
   S.meet = r[7].error ? null : r[7].data;
   const err = r.slice(0, 7).find(x => x.error); if (err) return fail(err.error);
@@ -300,7 +304,10 @@ function go(v) {
   document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-current", b.dataset.go === v ? "page" : "false"));
   if (v === "dzis") renderDzis();
   if (v === "postep") renderPostep();
-  if (v === "sos" && !sosPractice) openSos(ls.get("sos_method") || "oddech", false);
+  if (v === "dziennik") renderDziennik();
+  if (v === "program") renderProgram();
+  if (v === "profil") renderProfil();
+  if (v === "sos" && !sosPractice) openImpuls();
 }
 document.addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); sosPractice = false; go(g.dataset.go); } });
 
@@ -337,12 +344,8 @@ function renderDzis() {
   const lastPhoto = S.photos.at(-1), every = wi.maint ? 30 : 7;
   $("photoBanner").hidden = !(d >= 7 && (!lastPhoto || d - lastPhoto.day >= every));
 
-  renderDrills(wi); renderPlans(wi); renderSupport(wi); renderEvening(d); renderMeet(); initPush();
-
-  const today = S.ev.filter(e => sameDay(e.t, Date.now()));
-  $("sBit").textContent = today.filter(e => e.kind === "bit").length;
-  $("sRes").textContent = today.filter(e => e.kind === "res").length;
-  $("sWeek").textContent = S.ev.filter(e => e.kind === "res" && e.t >= Date.now() - 7 * DAY).length;
+  renderDrills(wi); renderSupport(wi); renderMeet(); initPush();
+  renderStreak(); renderCheckin(d); renderJa(); renderQd(d); renderDef();
   renderMilestone(d); renderSkin(d);
   const tips = W.P90_TIPS.slice(); if (S.profile.cuticles) tips.push("Skórki: wieczorem wmasuj krem lub olejek. Gładka skórka mniej kusi do skubania.");
   $("tip").textContent = tips[d % tips.length];
@@ -434,7 +437,7 @@ async function enablePush(btn) {
     if (perm !== "granted") { toast("Bez zgody telefonu przypomnienia nie przyjdą. Możesz to zmienić w ustawieniach telefonu."); $("pushCard").hidden = true; return; }
     const reg = await navigator.serviceWorker.ready;
     const sub = await freshSub(reg, true);
-    if (await savePushSub(sub)) { ls.set("push_later", "0"); toast("Przypomnienia włączone: 8:00, 13:00 i 19:00"); $("pushCard").hidden = true; renderPushState(); }
+    if (await savePushSub(sub)) { ls.set("push_later", "0"); toast(`Przypomnienia włączone: 8:00, 13:00 i ${S.profile.przyp_godz || 19}:00`); $("pushCard").hidden = true; renderPushState(); }
     else toast("Nie udało się zapisać przypomnień: " + pushErr);
   } catch (e) { console.error(e); toast("Ten telefon nie obsługuje przypomnień w tej przeglądarce."); }
   finally { btn.disabled = false; }
@@ -574,20 +577,6 @@ $("supDone").onclick = async () => {
   Object.assign(S.profile, row); toast("Super. Wsparcie bliskiej osoby naprawdę pomaga"); renderDzis();
 };
 
-function renderEvening(d) {
-  const show_ = new Date().getHours() >= 18 && !S.notes.some(n => n.day === d);
-  $("eveCard").hidden = !show_;
-  if (show_) resetChips($("eveCard"));
-}
-$("eveSave").onclick = async () => {
-  if (!sel.rating) return toast("Zaznacz, jak poszło");
-  const row = { user_id: S.user.id, day: dayRaw(), rating: +sel.rating, helped: sel.eveHelp };
-  const { data, error } = await sb.from("day_notes").upsert(row).select().single();
-  if (error) return fail(error);
-  S.notes = S.notes.filter(n => n.day !== row.day).concat(data);
-  toast(+sel.rating >= 4 ? "Dobry dzień. Zapisane" : "Zapisane. Jutro nowy dzień"); renderDzis();
-};
-
 // ---------- Plan „jeśli… to…” ----------
 let planEditing = null;
 const PLACE_PHRASE = { "Kanapa / serial": "siedzę na kanapie przy serialu", "Telefon": "przeglądam telefon", "Praca / komputer": "pracuję przy komputerze", "Auto": "jadę autem", "Czekanie": "na coś czekam", "Nauka": "uczę się", "Łóżko": "leżę w łóżku" };
@@ -623,7 +612,7 @@ $("pSave").onclick = async () => {
   }
   const { data, error } = await sb.from("if_then_plans").insert({ user_id: S.user.id, situation, action }).select().single();
   if (error) return fail(error);
-  S.plans.push(data); toast("Plan zapisany. Zobaczysz go też w SOS"); go("dzis");
+  S.plans.push(data); toast("Plan zapisany. Zobaczysz go też przy „Mam impuls”"); go("program");
 };
 
 // ---------- Zapisz ----------
@@ -656,10 +645,11 @@ const vib = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e
 function openSos(method, practice) {
   stopSos(); sosMethod = method; sosPractice = practice;
   const M = W.P90_SOS[method];
-  $("sosH").textContent = practice ? "Ćwiczenie: " + M.label : "SOS · " + M.label;
-  $("sosSeg").hidden = practice;
-  $("sosSeg").innerHTML = Object.entries(W.P90_SOS).map(([k, m]) => `<button type="button" role="tab" aria-selected="${k === method}" data-m="${k}">${esc(m.name)}</button>`).join("");
-  $("sosSeg").querySelectorAll("button").forEach(b => b.onclick = () => { ls.set("sos_method", b.dataset.m); openSos(b.dataset.m, false); });
+  $("sosH").textContent = M.label;
+  impShow("impEx"); $("impStep").textContent = practice ? "Ćwiczenie na sucho" : "Krok 2 z 3 · ćwiczenie";
+  $("sosOther").hidden = practice; $("sosOther").open = false;
+  $("sosSeg").innerHTML = Object.entries(W.P90_SOS).filter(([k]) => k !== method).map(([k, m]) => `<button type="button" class="chip" data-m="${k}">${IC((W.P90_EX[k] || {}).icon || "hand")} ${esc(m.label)}</button>`).join("");
+  $("sosSeg").querySelectorAll("button").forEach(b => b.onclick = () => openSos(b.dataset.m, false));
   $("sosIntro").textContent = M.intro;
   $("sosFilm").hidden = !FILMS[method]; $("sosFilm").dataset.film = method;
   const act = activePlans();
@@ -707,17 +697,18 @@ async function finishSos() {
   if (sosMethod === "oddech") { $("phase").textContent = "Gotowe"; $("cnt").textContent = "✓"; } else { $("tCnt").textContent = "✓"; $("tText").textContent = "Gotowe"; }
   $("sosEnd").hidden = false; $("sosBtn").hidden = true;
   if (sosPractice) {
-    await logDrill(sosMethod === "dotyk" ? "dotyk" : sosMethod);
+    const dk = { dotyk: "dotyk", ucho: "decoupling", piesc: "piesc", oddech: "oddech" }[sosMethod];
+    if (dk) await logDrill(dk);
     const c = drillsToday().length;
-    $("sosEndH").textContent = `Ćwiczenie zaliczone (${Math.min(c, W.P90_DRILLS_PER_DAY)} z ${W.P90_DRILLS_PER_DAY} dziś)`;
+    $("sosEndH").textContent = dk ? `Ćwiczenie zaliczone (${Math.min(c, W.P90_DRILLS_PER_DAY)} z ${W.P90_DRILLS_PER_DAY} dziś)` : "Ćwiczenie zrobione. Dobra robota";
     $("sosEndBtns").innerHTML = `<button class="btn" type="button" id="sosBack">Wróć do Dziś</button>`;
     $("sosBack").onclick = () => { sosPractice = false; go("dzis"); };
   } else {
     $("sosEndH").textContent = "Jak teraz impuls?";
-    $("sosEndBtns").innerHTML = `<button class="btn" type="button" id="sosOk">Minął, zapisz jako powstrzymany</button><button class="btn ghost" type="button" id="sosAgain">Jeszcze raz</button>`;
+    $("sosEndBtns").innerHTML = `<button class="btn" type="button" id="sosOk">Dalej</button><button class="btn ghost" type="button" id="sosAgain">Jeszcze raz</button>`;
     $("sosAgain").onclick = () => { $("sosBtn").hidden = false; runSos(); };
     $("sosOk").onclick = async () => {
-      if (await addEpisode({ kind: "res", helps: [W.P90_SOS[sosMethod].name], source: "sos" })) { toast("Zapisano jako powstrzymany"); go("dzis"); }
+      impShow("impHow");
     };
   }
 }
@@ -852,7 +843,7 @@ function renderCal() {
 }
 
 async function renderPostep() {
-  renderCal(); renderPushState(); $("cutToggle").checked = !!S.profile.cuticles;
+  renderCal(); renderStreakPostep();
   const bit = S.ev.filter(e => e.kind === "bit"), now = new Date(); now.setHours(0, 0, 0, 0);
   let mx = 1; const days = [];
   for (let i = 13; i >= 0; i--) { const d = now.getTime() - i * DAY, b = bit.filter(e => sameDay(e.t, d)).length, r = S.ev.filter(e => e.kind === "res" && sameDay(e.t, d)).length; days.push([b, r]); mx = Math.max(mx, b + r); }
@@ -937,6 +928,265 @@ $("delBtn").onclick = async () => {
     toast("Nie udało się usunąć konta. Spróbuj ponownie albo napisz do trenera.");
   }
 };
+
+// =====================================================================
+// ZADBANY PAZUREK 2.0
+// =====================================================================
+
+// ---------- Seria dni ----------
+// Dzień „zły”: check-in „ugryzłem” albo zapis „obgryzłem”. Dzień „dobry”: check-in czysty/impuls albo jakakolwiek aktywność bez gryzienia.
+function dayStates() {
+  const st = {};
+  const set = (d, v) => { if (d < 1) return; if (st[d] === "bad") return; st[d] = v; };
+  S.ev.forEach(e => set(dayOfTs(e.t), e.kind === "bit" ? "bad" : "ok"));
+  S.drills.forEach(e => set(dayOfTs(e.t), "ok")); S.tasks.forEach(d => set(d, "ok")); S.notes.forEach(n => set(n.day, "ok"));
+  S.checkins.forEach(c => set(c.day, c.status === "ugryzlem" ? "bad" : "ok"));
+  return st;
+}
+function streakInfo() {
+  const st = dayStates(), today = dayRaw();
+  let best = 0, run = 0, clean = 0;
+  for (let d = 1; d <= today; d++) { if (st[d] === "ok") { clean++; run++; best = Math.max(best, run); } else if (d < today || st[d] === "bad") run = 0; }
+  // dziś bez zapisu nie przerywa serii
+  const cur = run;
+  const res = S.ev.filter(e => e.kind === "res").length;
+  const next = W.P90_PROGI.find(p => p > cur) || null;
+  return { cur, best, clean, res, next, st };
+}
+const dni = n => n === 1 ? "dzień" : "dni";
+function renderStreak() {
+  const s = streakInfo();
+  $("strN").textContent = s.cur; $("strUnit").textContent = s.cur === 1 ? "dzień bez gryzienia" : "dni bez gryzienia";
+  const prev = [...W.P90_PROGI].reverse().find(p => p <= s.cur) || 0, target = s.next || s.cur || 1;
+  const frac = s.next ? (s.cur - prev) / (s.next - prev) : 1;
+  const C2 = 2 * Math.PI * 52; $("strRing").style.strokeDasharray = C2; $("strRing").style.strokeDashoffset = C2 * (1 - Math.max(.02, frac));
+  $("strNext").innerHTML = s.next ? `${IC("flame", "sm")} Jeszcze <b>${s.next - s.cur}</b> ${dni(s.next - s.cur)} do odznaki <b>${s.next} ${dni(s.next)}</b>` : `${IC("trophy", "sm")} Masz za sobą wszystkie progi. Brawo!`;
+  const n = s.next ? s.next - prev : 1;
+  $("strBars").innerHTML = s.next && n <= 14 ? Array.from({ length: n }, (_, i) => `<i class="${i < s.cur - prev ? "on" : ""}"></i>`).join("") : "";
+  $("tBest").textContent = s.best; $("tClean").textContent = s.clean; $("tRes").textContent = s.res;
+}
+
+// ---------- Check-in jednym kliknięciem ----------
+const CI = [["czysty", "Czysty dzień", "sparkle"], ["impuls", "Był impuls, wytrzymałem", "bolt"], ["ugryzlem", "Ugryzłem", "undo"]];
+function renderCheckin(d) {
+  const cur = (S.checkins.find(c => c.day === d) || {}).status;
+  $("ciBtns").innerHTML = CI.map(([v, t, ic]) => `<button type="button" class="ci-b${cur === v ? " on" : ""}" data-ci="${v}" aria-pressed="${cur === v}">${IC(ic)}<span>${t}</span></button>`).join("");
+  $("ciMsg").textContent = cur === "czysty" ? "Zapisane. Dobra robota, tak trzymaj." : cur === "impuls" ? "Zapisane. Każdy przeczekany impuls osłabia nawyk." : cur === "ugryzlem" ? "Zapisane. To dane, nie porażka. Jutro nowy dzień." : "Jedno kliknięcie wieczorem wystarczy. Możesz zmienić do końca dnia.";
+  $("ciBtns").querySelectorAll("[data-ci]").forEach(b => b.onclick = async () => {
+    const status = b.dataset.ci;
+    const { error } = await sb.from("checkins").upsert({ user_id: S.user.id, day: d, status });
+    if (error) return fail(error);
+    S.checkins = S.checkins.filter(c => c.day !== d).concat({ day: d, status });
+    renderCheckin(d); renderStreak();
+    if (status === "ugryzlem") { lastSlip = null; resetChips($("v-poslizg")); $("nextOwn").value = ""; show("v-poslizg"); }
+  });
+}
+
+// ---------- Twoje zdanie ----------
+function renderJa() { const t = (S.profile.ja || "").trim(); $("jaCard").hidden = !t; $("jaTxt").textContent = t; }
+
+// ---------- Pytanie dnia (odpowiedź własnymi słowami) ----------
+function renderQd(d) {
+  const q = W.P90_PYTANIA[(d - 1) % W.P90_PYTANIA.length], n = S.notes.find(x => x.day === d);
+  $("qdQ").textContent = q; $("qdA").value = (n && n.tekst) || ""; $("qdSaved").hidden = !(n && n.tekst);
+  $("qdSave").textContent = n && n.tekst ? "Zmień odpowiedź" : "Zapisz odpowiedź";
+  $("qdSave").onclick = async () => {
+    const tekst = $("qdA").value.trim(); if (tekst.length < 2) return toast("Napisz choć kilka słów");
+    const { data, error } = await sb.from("day_notes").upsert({ user_id: S.user.id, day: d, pytanie: q, tekst }).select().single();
+    if (error) return fail(error);
+    S.notes = S.notes.filter(x => x.day !== d).concat(data); toast("Zapisane w Dzienniku"); renderQd(d); renderStreak();
+  };
+}
+
+// ---------- Twoja ochrona ----------
+function defItems() {
+  const p = S.profile, keys = new Set([...(p.wyzwalacze || []), p.kiedy, p.typ, p.cuticles ? "skorki" : null].filter(Boolean));
+  return W.P90_OCHRONA.filter(o => o.dla === "zawsze" || o.dla.some(k => keys.has(k))).slice(0, 4);
+}
+function renderDef() {
+  const items = defItems(), done = S.profile.ochrona || {};
+  $("defCard").hidden = !S.profile.profil2_at || !items.length;
+  const n = items.filter(o => done[o.id]).length; $("defCount").textContent = `${n} z ${items.length}`;
+  $("defList").innerHTML = items.map(o => `<div class="def${done[o.id] ? " ok" : ""}">${IC("shield")}<span><b>${esc(o.t)}</b><br><span class="small muted">${esc(o.d)}</span></span><button type="button" class="btn slim${done[o.id] ? " ghost" : ""}" data-def="${o.id}">${done[o.id] ? "Gotowe ✓" : "Zrobione"}</button></div>`).join("");
+  $("defList").querySelectorAll("[data-def]").forEach(b => b.onclick = async () => {
+    const och = { ...(S.profile.ochrona || {}) }; och[b.dataset.def] = !och[b.dataset.def];
+    const { error } = await sb.from("profiles").update({ ochrona: och }).eq("id", S.user.id);
+    if (error) return fail(error);
+    S.profile.ochrona = och; renderDef();
+  });
+}
+
+// ---------- Pytania na start (też edycja z Profilu) ----------
+const Q_STEPS = ["ja", "powod", "wyzwalacze", "kiedy", "typ", "cwiczenie"];
+const QA = {};
+let qMode = "onb", qi = 0;
+function openQ(mode, only) {
+  qMode = mode; qi = only ? Q_STEPS.indexOf(only) : 0;
+  const p = S.profile || {};
+  Object.assign(QA, { ja: p.ja || "", powod: p.powod || "", wyzwalacze: [...(p.wyzwalacze || [])], kiedy: p.kiedy || "", typ: p.typ || "", cwiczenie: p.cwiczenie || "" });
+  $("qSkip").hidden = mode !== "onb"; $("qStep").textContent = mode === "onb" ? "Krok 3 z 6" : "Profil";
+  renderQ(); show("s-q");
+}
+const recEx = () => Object.entries(W.P90_EX).filter(([, e]) => QA.typ && e.typy.includes(QA.typ)).map(([k]) => k);
+function renderQ() {
+  const k = Q_STEPS[qi], single = qMode !== "onb";
+  $("qDots").innerHTML = single ? "" : Q_STEPS.map((_, i) => `<i class="${i < qi ? "done" : i === qi ? "on" : ""}"></i>`).join("");
+  $("qBack").style.visibility = !single && qi > 0 ? "visible" : "hidden";
+  const tile = (v, t, ic, on, sub) => `<button type="button" class="qt${on ? " on" : ""}" data-v="${v}" aria-pressed="${!!on}">${IC(ic)}<span><b>${esc(t)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span></button>`;
+  let h = "";
+  if (k === "ja") h = `<div class="q-ic">${IC("sparkle")}</div><h1>Kim się stajesz?</h1><p class="muted">Napisz jedno zdanie o osobie, którą wybierasz być. Będziesz je widzieć codziennie na ekranie Dziś.</p>
+    <textarea id="qText" rows="3" maxlength="300" placeholder="np. Jestem osobą, która dba o swoje dłonie.">${esc(QA.ja)}</textarea>
+    <div class="label">Potrzebujesz inspiracji?</div><div class="stack" style="gap:8px">${W.P90_JA.map(t => `<button type="button" class="insp" data-insp="${esc(t)}">${esc(t)} ${IC("undo", "sm")}</button>`).join("")}</div>`;
+  if (k === "powod") h = `<div class="q-ic">${IC("heart")}</div><h1>Dlaczego chcesz przestać?</h1><p class="muted">Napisz własnymi słowami. Co zmieni się w Twoim życiu, gdy przestaniesz obgryzać? Wrócisz do tego w trudnych chwilach.</p>
+    <textarea id="qText" rows="5" maxlength="1000" placeholder="np. Chcę bez wstydu podawać rękę na spotkaniach i zrobić sobie manicure na ślub siostry.">${esc(QA.powod)}</textarea>`;
+  if (k === "wyzwalacze") h = `<div class="q-ic">${IC("bolt")}</div><h1>Co Cię wyzwala?</h1><p class="muted">Zaznacz wszystko, co pasuje. Świadomość wyzwalaczy to pierwszy krok do zmiany.</p>
+    <div class="label">Emocje</div><div class="qgrid">${W.P90_TRIG.emocje.map(([v, t, ic]) => tile(v, t, ic, QA.wyzwalacze.includes(v))).join("")}</div>
+    <div class="label">Miejsca</div><div class="qgrid">${W.P90_TRIG.miejsca.map(([v, t, ic]) => tile(v, t, ic, QA.wyzwalacze.includes(v))).join("")}</div>`;
+  if (k === "kiedy") h = `<div class="q-ic">${IC("calendar")}</div><h1>Kiedy zdarza się najczęściej?</h1><p class="muted">Wybierz jedno. Od tego zależą Twoje przypomnienia i lista ochrony.</p>
+    <div class="qlist">${W.P90_KIEDY.map(([v, t, sub, ic]) => tile(v, t, ic, QA.kiedy === v, sub)).join("")}</div>`;
+  if (k === "typ") h = `<div class="q-ic">${IC("target")}</div><h1>Jak to u Ciebie wygląda?</h1><p class="muted">Wybierz to, co pasuje najbardziej. Dobiorę do tego ćwiczenia i wskazówki.</p>
+    <div class="qlist">${W.P90_TYP.map(([v, t, sub, ic]) => tile(v, t, ic, QA.typ === v, sub)).join("")}</div>`;
+  if (k === "cwiczenie") { const rec = recEx(); h = `<div class="q-ic">${IC("hand")}</div><h1>Wybierz swoje ćwiczenie</h1><p class="muted">Gdy przyjdzie impuls, zrobisz to zamiast gryzienia. Wybierz to, co jest dla Ciebie naturalne. Zmienisz je w każdej chwili.</p>
+    <div class="qlist">${Object.entries(W.P90_EX).map(([v, e]) => tile(v, e.name + (rec.includes(v) ? " · polecam" : ""), e.icon, QA.cwiczenie === v, e.short)).join("")}</div>`; }
+  $("qBody").innerHTML = h;
+  const multi = k === "wyzwalacze";
+  $("qBody").querySelectorAll(".qt").forEach(b => b.onclick = () => {
+    const v = b.dataset.v;
+    if (multi) { QA.wyzwalacze = QA.wyzwalacze.includes(v) ? QA.wyzwalacze.filter(x => x !== v) : [...QA.wyzwalacze, v]; }
+    else QA[k] = v;
+    renderQ();
+  });
+  const ta = $("qText");
+  if (ta) { ta.oninput = () => { QA[k] = ta.value; qValid(); }; $("qBody").querySelectorAll("[data-insp]").forEach(b => b.onclick = () => { ta.value = QA.ja = b.dataset.insp; qValid(); }); }
+  $("qNext").textContent = single ? "Zapisz" : qi === Q_STEPS.length - 1 ? "Gotowe" : "Dalej";
+  qValid();
+}
+function qValid() {
+  const k = Q_STEPS[qi], v = QA[k];
+  $("qNext").disabled = k === "wyzwalacze" ? !v.length : !String(v || "").trim() || (k === "ja" || k === "powod") && String(v).trim().length < 3;
+}
+$("qBack").onclick = () => { if (qi > 0) { qi--; renderQ(); } };
+$("qNext").onclick = async () => {
+  if (qMode === "onb" && qi < Q_STEPS.length - 1) { qi++; renderQ(); scrollTo(0, 0); return; }
+  const row = { ja: QA.ja.trim(), powod: QA.powod.trim() || null, wyzwalacze: QA.wyzwalacze, kiedy: QA.kiedy || null, typ: QA.typ || null, cwiczenie: QA.cwiczenie || null };
+  if (qMode === "onb" || !S.profile.profil2_at) row.profil2_at = new Date().toISOString();
+  if (qMode !== "onb") { const k = Q_STEPS[qi]; Object.keys(row).forEach(x => { if (x !== k && x !== "profil2_at") delete row[x]; }); }
+  $("qNext").disabled = true;
+  const { error } = await sb.from("profiles").update(row).eq("id", S.user.id);
+  $("qNext").disabled = false;
+  if (error) return fail(error);
+  Object.assign(S.profile, row);
+  if (row.cwiczenie) ls.set("sos_method", row.cwiczenie);
+  if (qMode === "onb") { toast("Dziękuję. Aplikacja jest ustawiona pod Ciebie"); nextStep(); } else { toast("Zapisane"); go("profil"); }
+};
+$("qSkip").onclick = () => { ls.set("skip_q_" + S.user.id, "1"); nextStep(); };
+
+// ---------- Mam impuls ----------
+function impShow(id) { ["impWave", "impEx", "impHow", "impDone"].forEach(x => $(x).hidden = x !== id); $("impStep").textContent = { impWave: "Krok 1 z 3 · fala", impEx: "Krok 2 z 3 · ćwiczenie", impHow: "Krok 3 z 3 · jak poszło", impDone: "" }[id]; scrollTo(0, 0); }
+const myEx = () => (S.profile.cwiczenie && W.P90_SOS[S.profile.cwiczenie] ? S.profile.cwiczenie : ls.get("sos_method") || "piesc");
+function openImpuls() {
+  stopSos(); sosPractice = false; impShow("impWave");
+  $("impUrge").value = 6; $("impUrgeV").textContent = 6;
+  fillChips("impEmo", W.P90_EMO); fillChips("impPlace", W.P90_PLACES); bindChips($("impHow"));
+}
+$("urgeBtn").onclick = () => go("sos");
+$("impUrge").oninput = e => $("impUrgeV").textContent = e.target.value;
+$("impReady").onclick = () => openSos(myEx(), false);
+$("impClose").onclick = () => { stopSos(); sosPractice = false; go("dzis"); };
+async function impSave(kind) {
+  const ex = W.P90_SOS[sosMethod] || {};
+  const e = await addEpisode({ kind, emotions: sel.impEmo ? [sel.impEmo] : [], place: sel.impPlace, urge: +$("impUrge").value, helps: ex.name ? [ex.name] : [], source: "sos" });
+  return e;
+}
+$("impRes").onclick = async () => {
+  const e = await impSave("res"); if (!e) return;
+  const s = streakInfo();
+  $("impDoneTxt").textContent = `Przeczekałeś/aś falę. To ${s.res}. powstrzymany impuls od startu. Każdy taki moment osłabia stary nawyk.`;
+  const place = sel.impPlace && PLACE_PHRASE[sel.impPlace], emo = sel.impEmo && EMO_ACC[sel.impEmo], ex = W.P90_EX[sosMethod];
+  const sit = place ? place + (emo ? ` i czuję ${emo}` : "") : emo ? `czuję ${emo}` : "";
+  $("impPlanCard").hidden = !sit || !ex;
+  if (sit && ex) {
+    const act = `od razu robię ćwiczenie „${ex.name.toLowerCase()}”`;
+    $("impPlanTxt").textContent = `Gdy ${sit}, wtedy ${act}.`;
+    $("impPlanSave").disabled = !canAddPlan();
+    $("impPlanSave").textContent = canAddPlan() ? "Zapisz jako mój plan" : "Masz już aktywny plan (nowy co 2 tygodnie)";
+    $("impPlanSave").onclick = async () => {
+      const { data, error } = await sb.from("if_then_plans").insert({ user_id: S.user.id, situation: sit, action: act }).select().single();
+      if (error) return fail(error);
+      S.plans.push(data); $("impPlanSave").disabled = true; $("impPlanSave").textContent = "Zapisane ✓";
+    };
+  }
+  impShow("impDone");
+};
+$("impBit").onclick = async () => { const e = await impSave("bit"); if (!e) return; lastSlip = e; resetChips($("v-poslizg")); $("nextOwn").value = ""; show("v-poslizg"); };
+$("impHome").onclick = () => go("dzis");
+
+// ---------- Dziennik ----------
+let dzF = "all";
+const DZF = [["all", "Wszystko"], ["ci", "Check-iny"], ["imp", "Impulsy i zapisy"], ["txt", "Odpowiedzi"]];
+function dayDate(d) { return new Date(new Date(S.profile.start_date + "T00:00:00").getTime() + (d - 1) * DAY + 3e6); }
+function renderDziennik() {
+  $("dzFilter").innerHTML = DZF.map(([v, t]) => `<button type="button" class="chip" aria-pressed="${dzF === v}" data-f="${v}">${t}</button>`).join("");
+  $("dzFilter").querySelectorAll("[data-f]").forEach(b => b.onclick = () => { dzF = b.dataset.f; renderDziennik(); });
+  const items = [];
+  if (dzF === "all" || dzF === "ci") S.checkins.forEach(c => { const x = CI.find(q => q[0] === c.status); items.push({ t: dayDate(c.day).getTime() + 20 * 3600e3, ic: x[2], h: x[1], s: "Check-in · dzień " + c.day, cls: c.status === "ugryzlem" ? "bad" : "ok" }); });
+  if (dzF === "all" || dzF === "imp") S.ev.forEach(e => items.push({ t: e.t, ic: e.kind === "bit" ? "undo" : "bolt", h: e.kind === "bit" ? "Obgryzione" : "Impuls powstrzymany", s: [(e.emotions || []).join(", "), e.place, e.urge != null ? `siła ${e.urge}/10` : ""].filter(Boolean).join(" · "), cls: e.kind === "bit" ? "bad" : "ok" }));
+  if (dzF === "all" || dzF === "txt") S.notes.filter(n => n.tekst).forEach(n => items.push({ t: dayDate(n.day).getTime() + 21 * 3600e3, ic: "quote", h: n.pytanie || "Odpowiedź", s: n.tekst, cls: "txt" }));
+  items.sort((a, b) => b.t - a.t);
+  const fmt = t => new Date(t).toLocaleDateString("pl-PL", { day: "numeric", month: "short" }) + (items.find(i => i.t === t && i.cls !== "txt" && i.ic !== "sparkle") ? ", " + new Date(t).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" }) : "");
+  $("dzList").innerHTML = items.length ? items.slice(0, 200).map(i => `<div class="dz ${i.cls}">${IC(i.ic)}<div><b>${esc(i.h)}</b>${i.s ? `<p class="small${i.cls === "txt" ? "" : " muted"}">${esc(i.s)}</p>` : ""}<span class="small muted">${fmt(i.t)}</span></div></div>`).join("")
+    : `<div class="card"><p class="small muted">Jeszcze nic tu nie ma. Zrób check-in na ekranie Dziś albo zapisz moment przyciskiem poniżej.</p></div>`;
+}
+
+// ---------- Program ----------
+function renderProgram() {
+  const wi = weekInfo();
+  $("hrtList").innerHTML = W.P90_HRT.map(([t, d, ic], i) => `<div class="hrt"><span class="n">${i + 1}</span><span><b>${t}</b><br><span class="small muted">${d}</span></span>${IC(ic)}</div>`).join("");
+  $("weeksList").innerHTML = W.P90_PLAN.map((p, i) => { const w = i + 1, st = wi.maint || w < wi.week ? "past" : w === wi.week ? "now" : "fut";
+    return `<details class="wk ${st}"${st === "now" ? " open" : ""}><summary><span class="n">${w}</span><span><b>${esc(p.title)}</b><br><span class="small muted">${esc(p.phase)}${st === "now" ? " · teraz" : ""}</span></span></summary><p class="small">${esc(p.text)}</p></details>`; }).join("");
+  const mine = myEx();
+  $("exList").innerHTML = Object.entries(W.P90_EX).map(([k, e]) => { const m = W.P90_SOS[k];
+    return `<details class="card ex${k === mine ? " mine" : ""}"><summary>${IC(e.icon)}<span><b>${esc(e.name)}</b><br><span class="small muted">${esc(e.short)}</span></span>${k === mine ? '<span class="badge">Twoje</span>' : ""}</summary>
+      <p class="small">${esc(m ? m.intro : "")}</p>${e.film ? `<button class="btn ghost slim film-btn" type="button" data-film="${e.film}">▶ Zobacz film</button>` : ""}
+      <div class="row">${k === mine ? "" : `<button class="btn ghost" type="button" data-mine="${k}">Ustaw jako moje</button>`}<button class="btn" type="button" data-try="${k}">Wypróbuj teraz</button></div></details>`; }).join("");
+  $("exList").querySelectorAll("[data-mine]").forEach(b => b.onclick = async () => {
+    const { error } = await sb.from("profiles").update({ cwiczenie: b.dataset.mine }).eq("id", S.user.id);
+    if (error) return fail(error);
+    S.profile.cwiczenie = b.dataset.mine; ls.set("sos_method", b.dataset.mine); toast("Ustawione. Tego użyjesz przy „Mam impuls”"); renderProgram();
+  });
+  $("exList").querySelectorAll("[data-try]").forEach(b => b.onclick = () => { sosPractice = true; show("v-sos"); openSos(b.dataset.try, true); });
+  renderPlans(wi);
+}
+
+// ---------- Profil ----------
+function renderProfil() {
+  const p = S.profile, lab = (arr, v) => (arr.find(x => x[0] === v) || [])[1];
+  const trig = (p.wyzwalacze || []).map(v => lab([...W.P90_TRIG.emocje, ...W.P90_TRIG.miejsca], v)).filter(Boolean).join(", ");
+  const rows = [["ja", "quote", "Kim się stajesz", p.ja], ["powod", "heart", "Dlaczego chcesz przestać", p.powod], ["cwiczenie", "hand", "Twoje ćwiczenie", (W.P90_EX[p.cwiczenie] || {}).name],
+    ["typ", "target", "Jak to u Ciebie wygląda", lab(W.P90_TYP, p.typ)], ["kiedy", "calendar", "Kiedy najczęściej", lab(W.P90_KIEDY, p.kiedy)], ["wyzwalacze", "bolt", "Wyzwalacze", trig]];
+  $("profRows").innerHTML = rows.map(([k, ic, t, v]) => `<button type="button" class="prow" data-edit="${k}">${IC(ic)}<span><span class="small muted">${t}</span><br><b>${esc(v || "Uzupełnij")}</b></span>${IC("chevron", "sm")}</button>`).join("");
+  $("przypGodz").innerHTML = Array.from({ length: 6 }, (_, i) => 18 + i).map(h => `<option value="${h}"${(p.przyp_godz || 19) === h ? " selected" : ""}>${h}:00</option>`).join("");
+  $("cutToggle").checked = !!p.cuticles;
+  if (C.CALENDLY_URL) $("calLinkApp").href = C.CALENDLY_URL;
+  renderPushState();
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-edit]"); if (b && S.profile) { e.preventDefault(); openQ("edit", b.dataset.edit); } });
+$("przypGodz").onchange = async e => {
+  const h = +e.target.value, { error } = await sb.from("profiles").update({ przyp_godz: h }).eq("id", S.user.id);
+  if (error) return fail(error);
+  S.profile.przyp_godz = h; toast(`Wieczorny check-in o ${h}:00`);
+};
+
+// ---------- Postęp: seria i kamienie milowe ----------
+function renderStreakPostep() {
+  const s = streakInfo();
+  $("pCur").textContent = s.cur; $("pBest").textContent = s.best; $("pClean").textContent = s.clean;
+  const names = { 3: "Seria 3 dni", 7: "Tydzień", 14: "Dwa tygodnie", 30: "Miesiąc", 60: "Dwa miesiące", 90: "Trzy miesiące" };
+  const reached = W.P90_PROGI.filter(p => s.best >= p).length;
+  $("msCount").textContent = `${reached} z ${W.P90_PROGI.length}`;
+  $("msList").innerHTML = W.P90_PROGI.map(p => { const ok = s.best >= p, nx = p === s.next;
+    return `<div class="ms${ok ? " ok" : ""}">${IC(ok ? "trophy" : p <= 7 ? "flame" : "sparkle")}<span><b>${names[p]}</b><br><span class="small muted">${ok ? "Zdobyte" : `jeszcze ${p - s.cur} ${dni(p - s.cur)}`}</span></span>${nx ? '<span class="badge">Następny</span>' : ""}<b class="d">${p} d</b></div>`; }).join("");
+}
 
 boot().catch(fail);
 })();

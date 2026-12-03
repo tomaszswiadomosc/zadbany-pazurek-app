@@ -251,7 +251,7 @@ function render() {
     const plan = D.plans.some(x => x.user_id === p.id && x.active) ? "tak" : "nie";
     const hy = hyg.filter(h => h.user_id === p.id), hyD = new Set(hy.map(h => h.day)).size;
     const hyTxt = hyD ? `${hyD} ${hyD === 1 ? "dzień" : "dni"} · ${(hy.length / hyD).toFixed(1)}/3` : "–";
-    return `<tr><td>${esc(p.first_name)} ${esc(p.last_name)}<br><span class="small muted">${esc(p.email)}</span></td>
+    return `<tr><td>${esc(p.first_name)} ${esc(p.last_name)}<br><span class="small muted">${esc(p.email)}</span>${p.profil2_at ? `<details class="small"><summary>Odpowiedzi</summary>${p.ja ? `<div><b>Kim się staje:</b> ${esc(p.ja)}</div>` : ""}${p.powod ? `<div><b>Dlaczego:</b> ${esc(p.powod)}</div>` : ""}<div><b>Typ:</b> ${esc(p.typ || "–")} · <b>Kiedy:</b> ${esc(p.kiedy || "–")} · <b>Ćwiczenie:</b> ${esc(p.cwiczenie || "–")}</div>${(p.wyzwalacze || []).length ? `<div><b>Wyzwalacze:</b> ${esc(p.wyzwalacze.join(", "))}</div>` : ""}</details>` : ""}</td>
       <td>${window.P90_dayNo(p.start_date)}</td>
       <td>${last ? new Date(last.t).toLocaleString("pl-PL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "brak"}</td>
       <td>${mine.filter(e => e.kind === "bit").length}</td><td>${mine.filter(e => e.kind === "res").length}</td>

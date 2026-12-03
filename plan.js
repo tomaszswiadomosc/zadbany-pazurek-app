@@ -105,3 +105,92 @@ window.P90_MILESTONES = [
   { d: 60, t: "60 dni programu", b: "Dwie trzecie drogi. Nowe ruchy coraz częściej przychodzą same. Spójrz w kalendarz i zobacz, ile dni bez obgryzania już masz." },
   { d: 90, t: "90 dni. Program ukończony", b: "Przeszedłeś/aś cały program. Zobacz swoje dłonie przed i po, pobierz dyplom i pochwal się nim, komu chcesz." }
 ];
+
+// ================= Zadbany Pazurek 2.0 =================
+// Ćwiczenia zastępcze (wybór na starcie i w Profilu). "sos" = jak prowadzi licznik w „Mam impuls”.
+window.P90_EX = {
+  dotyk:    { name: "Dotyk zamiast zębów", short: "Delikatny dotyk dłoni przez 90 sekund", icon: "hand", film: "dotyk", typy: ["nuda", "skupienie"] },
+  piesc:    { name: "Pięść 60 sekund", short: "Zaciśnij pięści na udach i oddychaj", icon: "fist", film: "piesc", typy: ["stres"] },
+  ucho:     { name: "Trik z uchem", short: "Ręka idzie do ust, a w ostatniej chwili do ucha", icon: "ear", film: "decoupling", typy: ["skupienie", "nuda"] },
+  oddech:   { name: "Oddech kwadratowy", short: "4 s wdech, 4 s pauza, 4 s wydech, 4 s pauza", icon: "wind", typy: ["stres"] },
+  pileczka: { name: "Piłeczka do ściskania", short: "Ściskaj gniotek rytmicznie przez minutę", icon: "ball", typy: ["stres", "nuda"] },
+  udo:      { name: "Dłonie na udach", short: "Przyciśnij dłonie płasko do ud i trzymaj", icon: "palm", typy: ["skupienie", "stres"] },
+  guma:     { name: "Guma bez cukru", short: "Żuj spokojnie przez minutę, usta są zajęte", icon: "mouth", typy: ["nuda", "skupienie"] },
+  woda:     { name: "Łyk zimnej wody", short: "Pij powoli i skup się na tym, co czujesz", icon: "drop", typy: ["stres", "nuda"] },
+  pilnik:   { name: "Pilnik zamiast zębów", short: "Wygładź nierówny brzeg pilnikiem", icon: "file", typy: ["perfekcjonista"] }
+};
+// Prowadzenie w „Mam impuls” dla ćwiczeń bez osobnego licznika w P90_SOS
+Object.assign(window.P90_SOS, {
+  ucho: { name: "Ucho", label: "Trik z uchem", intro: "Ruch ręki do ust kończysz w ostatniej chwili dotknięciem płatka ucha. 15 razy, każdą ręką.",
+    steps: [{ t: "Prawa ręka: do ust, w ostatniej chwili do ucha. 15 razy", s: 20 }, { t: "Lewa ręka: tak samo, 15 razy", s: 20 }] },
+  pileczka: { name: "Piłeczka", label: "Piłeczka do ściskania", intro: "Weź gniotek albo piłeczkę. Ściśnij na 2 sekundy, puść, powtórz.",
+    steps: [{ t: "Ściśnij na 2 sekundy i puść. Powtarzaj rytmicznie", s: 30 }, { t: "Druga ręka. Oddychaj spokojnie", s: 30 }] },
+  udo: { name: "Dłonie", label: "Dłonie na udach", intro: "Połóż dłonie płasko na udach i lekko je dociśnij. Poczuj ciepło i materiał pod palcami.",
+    steps: [{ t: "Dociśnij dłonie płasko do ud", s: 30 }, { t: "Trzymaj i oddychaj spokojnie", s: 30 }] },
+  guma: { name: "Guma", label: "Guma bez cukru", intro: "Rozpakuj gumę i żuj spokojnie. Usta mają zajęcie, impuls słabnie.",
+    steps: [{ t: "Żuj powoli i równo", s: 30 }, { t: "Dalej żuj. Dłonie połóż na kolanach", s: 30 }] },
+  woda: { name: "Woda", label: "Łyk zimnej wody", intro: "Weź szklankę zimnej wody. Pij małymi łykami i skup się na chłodzie.",
+    steps: [{ t: "Mały łyk. Poczuj chłód w ustach", s: 30 }, { t: "Kolejne łyki, powoli. Dłonie na szklance", s: 30 }] },
+  pilnik: { name: "Pilnik", label: "Pilnik zamiast zębów", intro: "Weź pilnik i wygładź to, co kusi: nierówny brzeg albo odstającą skórkę.",
+    steps: [{ t: "Znajdź nierówny brzeg i wygładź go pilnikiem", s: 40 }, { t: "Sprawdź palcem. Gładko? Odłóż pilnik", s: 20 }] }
+});
+
+// Pytania na start
+window.P90_JA = ["Jestem osobą, która dba o swoje dłonie.", "Uczę się reagować na stres inaczej.", "Moje dłonie zasługują na troskę.", "Panuję nad swoimi odruchami, krok po kroku."];
+window.P90_TRIG = {
+  emocje: [["stres", "Stres", "pulse"], ["nuda", "Nuda", "moon"], ["lek", "Lęk", "alert"], ["frustracja", "Frustracja", "flame"], ["skupienie", "Skupienie", "target"], ["zmeczenie", "Zmęczenie", "battery"]],
+  miejsca: [["dom", "Dom, kanapa", "home"], ["praca", "Praca, komputer", "laptop"], ["telefon", "Telefon, serial", "phone"], ["auto", "Auto", "car"], ["nauka", "Nauka, szkoła", "book"], ["ludzie", "Przy ludziach", "users"]]
+};
+window.P90_KIEDY = [
+  ["komputer", "Przy komputerze", "Praca, nauka, biurko", "laptop"],
+  ["ekran", "Telefon albo serial", "Przewijanie, oglądanie", "phone"],
+  ["stres", "Stres i presja", "Terminy, trudne rozmowy", "pulse"],
+  ["nuda", "Nuda i czekanie", "Kolejka, przystanek, nic do roboty", "moon"],
+  ["skupienie", "Pełne skupienie", "Głęboko w myślach, bez świadomości", "target"],
+  ["ludzie", "Przy ludziach", "Rozmowy, spotkania, telefony", "users"],
+  ["auto", "W aucie", "Korki, światła", "car"]
+];
+window.P90_TYP = [
+  ["stres", "Obgryzam ze stresu", "Gryzę, gdy jest napięcie. Ciało uspokaja się w ten sposób.", "pulse"],
+  ["nuda", "Obgryzam z nudów", "Gryzę, gdy nic się nie dzieje. Ręce szukają zajęcia.", "moon"],
+  ["perfekcjonista", "Wyrównuję", "Zaczyna się od nierównego brzegu albo skórki. Muszę to „poprawić”.", "scissors"],
+  ["skupienie", "Obgryzam w skupieniu", "Gryzę bez świadomości, gdy myślę, pracuję albo czytam.", "target"]
+];
+// Lista ochrony: co przygotować, dobrane do odpowiedzi
+window.P90_OCHRONA = [
+  { id: "krotkie", t: "Paznokcie krótko obcięte i wygładzone", d: "Mniej paznokcia to mniej do gryzienia.", dla: "zawsze" },
+  { id: "pilnik", t: "Pilnik zawsze przy sobie", d: "W kieszeni, w torbie, przy komputerze.", dla: ["perfekcjonista"] },
+  { id: "gniotek", t: "Gniotek przy biurku", d: "Ręce mają co robić, gdy myślisz.", dla: ["komputer", "praca", "skupienie", "nauka"] },
+  { id: "kanapa", t: "Coś do rąk przy kanapie", d: "Piłeczka, kamyk albo pierścionek przy serialu.", dla: ["ekran", "telefon", "dom", "nuda"] },
+  { id: "opaska", t: "Opaska przypominajka na nadgarstku", d: "Gdy ją zauważysz, sprawdź, gdzie są dłonie.", dla: ["skupienie", "ludzie"] },
+  { id: "auto", t: "Gniotek w aucie", d: "Na korki i czerwone światła.", dla: ["auto"] },
+  { id: "stres", t: "3 spokojne oddechy przed trudną sytuacją", d: "Rozmowa, egzamin, telefon: najpierw oddech.", dla: ["stres", "lek", "frustracja"] },
+  { id: "olejek", t: "Olejek do skórek na widoku", d: "Gładka skórka mniej kusi.", dla: ["skorki", "perfekcjonista"] }
+];
+// Pytania dnia: odpowiedź własnymi słowami na ekranie Dziś
+window.P90_PYTANIA = [
+  "W jakiej sytuacji najbardziej chciało Ci się dziś gryźć?",
+  "Co dziś pomogło Ci zatrzymać rękę?",
+  "Jak się dziś czujesz ze swoimi dłońmi?",
+  "Co powiedziałbyś/powiedziałabyś przyjacielowi, który obgryza paznokcie?",
+  "Za co możesz siebie dziś pochwalić?",
+  "Jaka emocja była dziś najsilniejsza?",
+  "Co zrobisz inaczej jutro?",
+  "Po co Ci zadbane dłonie? Napisz jedną konkretną sytuację.",
+  "Kiedy dziś zauważyłeś/aś impuls, zanim zacząłeś/aś gryźć?",
+  "Co Cię dziś najbardziej zmęczyło albo zdenerwowało?",
+  "Jak zareagowało Twoje ciało, gdy impuls minął?",
+  "Kto albo co dziś Cię wspierało?",
+  "Co nowego zauważyłeś/aś o swoim nawyku w tym tygodniu?",
+  "Jak będą wyglądać Twoje dłonie za miesiąc? Opisz to."
+];
+// Progi serii (kamienie milowe od 3 dni)
+window.P90_PROGI = [3, 7, 14, 30, 60, 90];
+// Program: 5 elementów metody HRT, po ludzku
+window.P90_HRT = [
+  ["Świadomość", "Zauważasz, kiedy, gdzie i dlaczego ręka idzie do ust.", "eye"],
+  ["Ćwiczenie zastępcze", "Zamiast gryźć, robisz coś, czego nie da się robić razem z gryzieniem.", "hand"],
+  ["Motywacja i wsparcie", "Wiesz, po co to robisz, i masz obok siebie ludzi.", "heart"],
+  ["Rozluźnienie", "Uczysz ciało rozładowywać napięcie bez paznokci.", "wind"],
+  ["Uogólnianie", "Ćwiczysz w każdej sytuacji, w której gryziesz, aż stanie się nawykiem.", "repeat"]
+];
