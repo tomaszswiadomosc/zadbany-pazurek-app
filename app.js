@@ -298,8 +298,13 @@ function renderHyg(d) {
 }
 
 // ---------- Nawigacja ----------
+let curV = "dzis";
+const TAB_NAME = { dzis: "Dziś", program: "Programu", dziennik: "Dziennika", postep: "Postępu", profil: "Profilu", cwiczenia: "Ćwiczeń" };
 function go(v) {
   if (v !== "sos") stopSos();
+  const from = curV; curV = v;
+  if (v === "higiena" && from !== "higiena") { const t = TAB_NAME[from] ? from : "dzis"; $("higBack").dataset.go = t; $("higBack").textContent = "‹ Wróć do " + TAB_NAME[t]; }
+  if (v === "cwiczenia") $("cwBack").hidden = !(viaTool && from === "program");
   show("v-" + v);
   const tabV = v === "profil" ? "postep" : v;
   document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-current", b.dataset.go === tabV ? "page" : "false"));
@@ -311,7 +316,8 @@ function go(v) {
   if (v === "cwiczenia") renderEx();
   if (v === "sos" && !sosPractice) openImpuls();
 }
-document.addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); sosPractice = false; go(g.dataset.go); } });
+let viaTool = false;
+document.addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); sosPractice = false; viaTool = g.classList.contains("tool"); go(g.dataset.go); } });
 
 // ---------- Dziś ----------
 function renderDzis() {
@@ -525,6 +531,7 @@ function renderDrills(wi) {
     return `<div class="stack" style="gap:8px"><b>${esc(d.name)}: ${esc(d.short)}</b><button class="btn ghost slim film-btn" type="button" data-film="${k}">▶ Zobacz film (${FILMS[k].d})</button><details><summary class="small">Jak to zrobić (tekst)</summary><p class="small">${esc(d.how)}</p></details><div class="row">${btns}</div></div>`;
   }).join("");
   const drillName = kinds.map(k => W.P90_DRILLS[k].name).join(" lub ");
+  const SL_IC = ["sunrise", "sun", "moon"];
   $("slots").innerHTML = SLOTS.map((sl, i) => {
     const st = i < cur ? "past" : i === cur ? "now" : "future";
     const nEv = ev.filter(x => slotOf(x.t) === i).length, done = dr.some(x => slotOf(x.t) === i);
@@ -535,7 +542,7 @@ function renderDrills(wi) {
       : st === "now" ? drillBtns()
       : st === "past" ? `<p class="small muted">Ćwiczenie pominięte. Nic się nie stało, zrób je w tej porze.</p>`
       : `<p class="small muted">Ćwiczenie: ${esc(drillName)}.</p>`;
-    return `<div class="slot ${st}${done ? " done" : ""}"><div class="slot-h"><b>${sl.name}</b><span class="small muted">${sl.hours}</span>${badge}</div>${obs}${ex}</div>`;
+    return `<div class="slot s${i} ${st}${done ? " done" : ""}"><div class="slot-h"><span class="slot-ic">${IC(SL_IC[i])}</span><b>${sl.name}</b><span class="small muted">${sl.hours}</span>${badge}</div>${obs}${ex}</div>`;
   }).join("");
   $("slots").querySelectorAll("[data-drill]").forEach(b => b.onclick = async () => {
     b.disabled = true;

@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Zadbany Pazurek">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=35">
+<link rel="stylesheet" href="style.css?v=36">
 </head>
 <body>
 <div class="app">
@@ -158,6 +158,19 @@
     <div class="note" id="weekBanner" hidden></div>
     <div class="note warn" id="surveyBanner" hidden><b>Czas na ankietę postępu.</b> 3 pytania, 30 sekund. <a href="#" id="surveyGo">Wypełnij teraz</a></div>
     <div class="note warn" id="photoBanner" hidden>Czas na cotygodniowe zdjęcia dłoni, lewej i prawej. <a href="#" data-go="postep">Zrób je w zakładce Postęp</a>.</div>
+    <div class="card" id="drillCard">
+      <div class="top"><div class="label"><i data-ic="eye"></i>Twój dzień</div><b id="drillCount"></b></div>
+      <h3 class="hook">Obserwuj i ćwicz w każdej porze dnia</h3>
+      <div id="slots" class="slots"></div>
+      <p class="small muted">W każdej porze: obserwuj i zapisuj każdy moment, a potem zrób ćwiczenie na sucho, najlepiej wtedy, gdy NIE masz ochoty gryźć.</p>
+    </div>
+    <div class="card" id="ciCard">
+      <div class="label"><i data-ic="moon"></i>Podsumowanie dnia</div>
+      <h3 class="hook">Jak dziś poszło?</h3>
+      <div class="ci" id="ciBtns"></div>
+      <p class="small muted" id="ciMsg"></p>
+    </div>
+    <button class="urge-btn" id="urgeBtn" type="button"><i data-ic="bolt"></i><span><b>Mam impuls</b><small>Przeprowadzę Cię przez najbliższą minutę</small></span><i data-ic="chevron"></i></button>
     <div class="card hero-streak">
       <div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="rt"/><circle cx="60" cy="60" r="52" class="rf" id="strRing"/></svg>
         <div class="ring-in"><b id="strN">0</b><span id="strUnit">dni</span></div></div>
@@ -171,13 +184,6 @@
       <div class="tile"><i data-ic="check"></i><b id="tClean">0</b><span>czyste dni łącznie</span></div>
       <div class="tile"><i data-ic="bolt"></i><b id="tRes">0</b><span>powstrzymane impulsy</span></div>
     </div>
-    <div class="card" id="ciCard">
-      <div class="label"><i data-ic="moon"></i>Podsumowanie dnia</div>
-      <h3 class="hook">Jak dziś poszło?</h3>
-      <div class="ci" id="ciBtns"></div>
-      <p class="small muted" id="ciMsg"></p>
-    </div>
-    <button class="urge-btn" id="urgeBtn" type="button"><i data-ic="bolt"></i><span><b>Mam impuls</b><small>Przeprowadzę Cię przez najbliższą minutę</small></span><i data-ic="chevron"></i></button>
     <div class="card ja-card" id="jaCard" hidden><i data-ic="quote"></i><p id="jaTxt"></p><a href="#" class="small" data-edit="ja">Zmień</a></div>
     <div class="card qd" id="qdCard">
       <div class="label"><i data-ic="quote"></i>Pytanie dnia · napisz od siebie</div>
@@ -209,12 +215,6 @@
       <button class="btn add-moment" type="button" data-go="zapisz"><span class="plus">+</span> Zapisz moment</button>
     </div>
 
-    <div class="card" id="drillCard">
-      <div class="top"><div class="label"><i data-ic="eye"></i>Twój dzień</div><b id="drillCount"></b></div>
-      <h3 class="hook">Obserwuj i ćwicz w każdej porze dnia</h3>
-      <div id="slots" class="slots"></div>
-      <p class="small muted">W każdej porze: obserwuj i zapisuj każdy moment, a potem zrób ćwiczenie na sucho, najlepiej wtedy, gdy NIE masz ochoty gryźć.</p>
-    </div>
 
     <div class="card" id="hygCard">
       <div class="top"><div class="label"><i data-ic="drop"></i>Higiena paznokci</div><b id="hygCount" class="nowrap"></b></div>
@@ -254,7 +254,7 @@
 
   <!-- APLIKACJA: higiena paznokci -->
   <section id="v-higiena" class="stack" hidden>
-    <div><a href="#" data-go="dzis" class="small">‹ Wróć do Dziś</a><h1>Higiena paznokci</h1></div>
+    <div><a href="#" data-go="dzis" class="back" id="higBack">‹ Wróć do Dziś</a><h1>Higiena paznokci</h1></div>
     <p class="muted">Trzy proste rzeczy dziennie, razem około 3 minut. Zadbane dłonie mniej kuszą, żeby je gryźć, a paznokcie spokojnie się odbudowują.</p>
     <div class="card"><div class="label">Codziennie · odhaczasz na ekranie Dziś</div>
       <div class="hyg-step"><img src="grafiki/higiena/olejek.svg" alt="" loading="lazy"><div><b>1. Olejek na skórki</b><p class="small">Rano i wieczorem kropla olejku na każdą skórkę. Wmasuj okrężnymi ruchami przez około 30 sekund. Nawilżona skórka mniej pęka i rzadziej robią się zadziory, które kuszą do gryzienia. Nie masz olejku? Wystarczy oliwa albo wazelina.</p></div></div>
@@ -428,6 +428,7 @@
 
   <!-- APLIKACJA: biblioteka ćwiczeń -->
   <section id="v-cwiczenia" class="stack" hidden>
+    <a href="#" data-go="program" class="back" id="cwBack" hidden>‹ Wróć do Programu</a>
     <div class="pg-head center"><h1 class="big-h">Ćwiczenia</h1><p class="pg-lead">Wybierz jedno jako swoje. Aplikacja poda je, gdy klikniesz „Mam impuls”.</p></div>
     <div class="ex-grid" id="exList"></div>
     <p class="small muted center">Dotknij ćwiczenia, żeby zobaczyć, jak je zrobić.</p>
@@ -518,9 +519,9 @@
 <div class="toast" id="toast" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=35"></script>
-<script src="icons.js?v=35"></script>
-<script src="plan.js?v=35"></script>
-<script src="app.js?v=35"></script>
+<script src="config.js?v=36"></script>
+<script src="icons.js?v=36"></script>
+<script src="plan.js?v=36"></script>
+<script src="app.js?v=36"></script>
 </body>
 </html>
