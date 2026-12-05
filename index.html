@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Zadbany Pazurek">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=36">
+<link rel="stylesheet" href="style.css?v=37">
 </head>
 <body>
 <div class="app">
@@ -204,14 +204,19 @@
 
     <div class="card" id="defCard" hidden>
       <div class="top"><div class="label"><i data-ic="shield"></i>Twoja ochrona</div><b class="small" id="defCount"></b></div>
-      <h3 class="hook">Co Cię dziś chroni?</h3>
+      <h3 class="hook" id="defHook">Przygotuj otoczenie</h3>
+      <p class="small def-info" id="defInfo"></p>
       <div id="defList" class="stack" style="gap:10px"></div>
-      <p class="small muted">Dobrane do Twoich odpowiedzi. Większość gryzienia zaczyna się w tych samych miejscach, więc przygotuj je zawczasu.</p>
+      <p class="small muted">Dobrane do Twoich odpowiedzi w pytaniach na start.</p>
     </div>
 
     <div class="card">
       <div class="label" id="taskLbl">Zadanie tygodnia · odhacz dzisiaj</div>
-      <label class="task"><input type="checkbox" id="taskDone"><span><b class="hook" id="taskT"></b><span class="small muted" id="taskD"></span></span></label>
+      <b class="hook" id="taskT"></b>
+      <p class="small" id="taskD"></p>
+      <label class="task-do"><input type="checkbox" id="taskDone"><span>Dziś to zrobiłem/am</span></label>
+      <div class="task-week" id="taskWeek" aria-label="Dni tego tygodnia"></div>
+      <p class="small muted">Odhaczasz codziennie. Zadanie zmienia się co 7 dni.</p>
       <button class="btn add-moment" type="button" data-go="zapisz"><span class="plus">+</span> Zapisz moment</button>
     </div>
 
@@ -517,11 +522,12 @@
   </div>
 </div>
 <div class="toast" id="toast" hidden></div>
+<button class="urge-fab" id="urgeFab" type="button" hidden aria-label="Mam impuls"><i data-ic="bolt"></i><span>Mam impuls</span></button>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=36"></script>
-<script src="icons.js?v=36"></script>
-<script src="plan.js?v=36"></script>
-<script src="app.js?v=36"></script>
+<script src="config.js?v=37"></script>
+<script src="icons.js?v=37"></script>
+<script src="plan.js?v=37"></script>
+<script src="app.js?v=37"></script>
 </body>
 </html>

@@ -5,7 +5,7 @@
 // 12 tygodni w 3 fazach. "card" włącza na Dziś dodatkową kartę w danym tygodniu.
 window.P90_PLAN = [
   { phase: "Faza 1 · Świadomość", title: "Obserwuj bez oceniania", text: "Zapisuj każdy moment w aplikacji, także te zauważone po fakcie. Nie próbuj jeszcze nic zmieniać, tylko zauważaj. W tym tygodniu wybierz też osobę wspierającą.", card: "support" },
-  { phase: "Faza 1 · Świadomość", title: "Twój pierwszy plan „jeśli… to…”", text: "Na podstawie zapisów z tygodnia 1 ułóż jeden plan: w jakiej sytuacji co zrobisz zamiast obgryzania. Kreator jest niżej.", card: "plan" },
+  { phase: "Faza 1 · Świadomość", title: "Twój pierwszy plan „jeśli… to…”", text: "Na podstawie zapisów z tygodnia 1 ułóż jeden plan: w jakiej sytuacji co zrobisz zamiast obgryzania. Kreator znajdziesz w zakładce Program.", card: "plan" },
   { phase: "Faza 1 · Świadomość", title: "Opaska przypominajka", text: "Załóż gumkę lub bransoletkę i noś ją cały czas. Za każdym razem, gdy ją zauważysz, sprawdź, gdzie są Twoje dłonie." },
   { phase: "Faza 1 · Świadomość", title: "Pilnik zamiast zębów", text: "Pilnik zawsze pod ręką: w kieszeni, przy kanapie, w aucie. Każdą nierówność i odstającą skórkę od razu wyrównaj. Gorzki lakier nakładaj rano jako przypomnienie." },
   { phase: "Faza 2 · Zastępowanie", title: "Decoupling: trik z uchem", text: "Od dziś ćwiczenie dnia to decoupling. Ruch ręki do ust kończysz dotknięciem ucha. Ćwiczysz 3 serie dziennie, także bez ochoty na obgryzanie." },

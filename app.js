@@ -18,7 +18,10 @@ W.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installProm
 
 function toast(m) { const t = $("toast"); t.textContent = m; t.hidden = false; clearTimeout(t._t); t._t = setTimeout(() => t.hidden = true, 2800); }
 const SCREENS = ["s-loading", "s-deleted", "s-noaccess", "s-login", "s-onboard", "s-safety", "s-q", "s-survey", "s-install", "s-photo1", "v-dzis", "v-higiena", "v-plan", "v-zapisz", "v-poslizg", "v-sos", "v-postep", "v-dziennik", "v-program", "v-profil", "v-cwiczenia"];
-function show(id) { SCREENS.forEach(s => $(s).hidden = s !== id); $("nav").hidden = !id.startsWith("v-") || id === "v-sos"; scrollTo(0, 0); }
+const NO_FAB = ["v-sos", "v-zapisz", "v-plan", "v-poslizg"];
+function show(id) { SCREENS.forEach(s => $(s).hidden = s !== id); $("nav").hidden = !id.startsWith("v-") || id === "v-sos"; document.body.dataset.v = id; updUrgeFab(); scrollTo(0, 0); }
+let urgeInView = false;
+function updUrgeFab() { const id = document.body.dataset.v || ""; $("urgeFab").hidden = !id.startsWith("v-") || NO_FAB.includes(id) || (id === "v-dzis" && urgeInView); }
 function fail(e) { console.error(e); toast("Coś poszło nie tak. Sprawdź internet i spróbuj ponownie."); }
 const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
 const dayRaw = () => W.P90_dayRaw(S.profile.start_date);
@@ -298,11 +301,15 @@ function renderHyg(d) {
 }
 
 // ---------- Nawigacja ----------
-let curV = "dzis";
+let curV = "dzis", backV = "dzis";
+const BACK_TXT = { dzis: "Wróć do Dziś", program: "Wróć do Programu", dziennik: "Wróć do Dziennika", postep: "Wróć do Postępu", profil: "Wróć do Profilu", cwiczenia: "Wróć do Ćwiczeń", higiena: "Wróć do Higieny" };
+function setBack(v) { backV = BACK_TXT[v] ? v : "dzis"; $("impHome").textContent = BACK_TXT[backV]; }
+function startPractice(k) { setBack(curV); sosPractice = true; show("v-sos"); openSos(k, true); }
 const TAB_NAME = { dzis: "Dziś", program: "Programu", dziennik: "Dziennika", postep: "Postępu", profil: "Profilu", cwiczenia: "Ćwiczeń" };
 function go(v) {
   if (v !== "sos") stopSos();
   const from = curV; curV = v;
+  if (v === "sos" && from !== "sos") setBack(from);
   if (v === "higiena" && from !== "higiena") { const t = TAB_NAME[from] ? from : "dzis"; $("higBack").dataset.go = t; $("higBack").textContent = "‹ Wróć do " + TAB_NAME[t]; }
   if (v === "cwiczenia") $("cwBack").hidden = !(viaTool && from === "program");
   show("v-" + v);
@@ -319,6 +326,10 @@ function go(v) {
 let viaTool = false;
 document.addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); sosPractice = false; viaTool = g.classList.contains("tool"); go(g.dataset.go); } });
 
+// ---------- Mam impuls zawsze pod ręką ----------
+$("urgeFab").onclick = () => { sosPractice = false; go("sos"); };
+if ("IntersectionObserver" in W) new IntersectionObserver(es => { urgeInView = es[0].isIntersecting; updUrgeFab(); }).observe($("urgeBtn"));
+
 // ---------- Dziś ----------
 function renderDzis() {
   const wi = weekInfo(), d = wi.d, p = wi.task;
@@ -330,14 +341,18 @@ function renderDzis() {
     $("dayH").textContent = d === 90 ? "Dzień 90. Meta!" : `Dzień ${d} z 90`;
     $("phaseLbl").textContent = p.phase; $("pct").textContent = Math.round(d / 90 * 100) + "%"; $("progBar").style.width = (d / 90 * 100) + "%";
   }
-  $("taskLbl").textContent = wi.maint ? "Zadanie tygodnia · utrzymanie" : "Zadanie tygodnia · odhacz dzisiaj";
+  $("taskLbl").textContent = wi.maint ? "Zadanie tygodnia · utrzymanie" : `Zadanie na tydzień ${wi.week}`;
+  const w0 = d - ((d - 1) % 7), wdays = Array.from({ length: 7 }, (_, i) => w0 + i);
+  const paintWk = () => { const n = wdays.filter(x => S.tasks.has(x)).length;
+    $("taskWeek").innerHTML = wdays.map((x, i) => `<i class="${S.tasks.has(x) ? "on" : ""}${x === d ? " today" : ""}${x > d ? " fut" : ""}" title="Dzień ${x}">${i + 1}</i>`).join("") + `<span>${n} z 7 dni</span>`; };
+  paintWk();
   $("taskT").textContent = p.title; $("taskD").textContent = p.text;
   $("taskDone").checked = S.tasks.has(d);
   $("taskDone").onchange = async e => {
     const on = e.target.checked;
     const r = on ? await sb.from("task_done").upsert({ user_id: S.user.id, day: d }) : await sb.from("task_done").delete().eq("user_id", S.user.id).eq("day", d);
     if (r.error) { e.target.checked = !on; return fail(r.error); }
-    on ? S.tasks.add(d) : S.tasks.delete(d); if (on) toast("Zadanie zaliczone");
+    on ? S.tasks.add(d) : S.tasks.delete(d); if (on) toast("Zaliczone na dziś"); paintWk();
   };
 
   renderHyg(d);
@@ -549,7 +564,7 @@ function renderDrills(wi) {
     if (await logDrill(b.dataset.drill)) { toast(`Ćwiczenie zaliczone: ${SLOTS[slotOf(Date.now())].name.toLowerCase()}`); renderDzis(); }
     b.disabled = false;
   });
-  $("slots").querySelectorAll("[data-drill-guide]").forEach(b => b.onclick = () => { sosPractice = true; show("v-sos"); openSos(b.dataset.drillGuide, true); });
+  $("slots").querySelectorAll("[data-drill-guide]").forEach(b => b.onclick = () => startPractice(b.dataset.drillGuide));
 }
 
 function canAddPlan() {
@@ -710,8 +725,8 @@ async function finishSos() {
     if (dk) await logDrill(dk);
     const c = drillsToday().length;
     $("sosEndH").textContent = dk ? `Ćwiczenie zaliczone (${Math.min(c, W.P90_DRILLS_PER_DAY)} z ${W.P90_DRILLS_PER_DAY} dziś)` : "Ćwiczenie zrobione. Dobra robota";
-    $("sosEndBtns").innerHTML = `<button class="btn" type="button" id="sosBack">Wróć do Dziś</button>`;
-    $("sosBack").onclick = () => { sosPractice = false; go("dzis"); };
+    $("sosEndBtns").innerHTML = `<button class="btn" type="button" id="sosBack">${BACK_TXT[backV]}</button>`;
+    $("sosBack").onclick = () => { sosPractice = false; go(backV); };
   } else {
     $("sosEndH").textContent = "Jak teraz impuls?";
     $("sosEndBtns").innerHTML = `<button class="btn" type="button" id="sosOk">Dalej</button><button class="btn ghost" type="button" id="sosAgain">Jeszcze raz</button>`;
@@ -1016,6 +1031,10 @@ function renderDef() {
   const items = defItems(), done = S.profile.ochrona || {};
   $("defCard").hidden = !S.profile.profil2_at || !items.length;
   const n = items.filter(o => done[o.id]).length; $("defCount").textContent = `${n} z ${items.length}`;
+  const all = n === items.length;
+  $("defCard").classList.toggle("all", all);
+  $("defHook").textContent = all ? "Twoje otoczenie jest gotowe" : "Przygotuj otoczenie raz, a ono pomoże Ci codziennie";
+  $("defInfo").textContent = all ? "Wszystko zrobione. Nic tu nie musisz odznaczać codziennie. Wróć tu, jeśli coś się zmieni, na przykład zgubisz pilnik." : "Zrób każdą rzecz jeden raz i odhacz ją. Odhaczenie zostaje na stałe, więc nie powtarzasz tego codziennie.";
   $("defList").innerHTML = items.map(o => `<div class="def${done[o.id] ? " ok" : ""}">${IC("shield")}<span><b>${esc(o.t)}</b><br><span class="small muted">${esc(o.d)}</span></span><button type="button" class="btn slim${done[o.id] ? " ghost" : ""}" data-def="${o.id}">${done[o.id] ? "Gotowe ✓" : "Zrobione"}</button></div>`).join("");
   $("defList").querySelectorAll("[data-def]").forEach(b => b.onclick = async () => {
     const och = { ...(S.profile.ochrona || {}) }; och[b.dataset.def] = !och[b.dataset.def];
@@ -1101,7 +1120,7 @@ function openImpuls() {
 $("urgeBtn").onclick = () => go("sos");
 $("impUrge").oninput = e => $("impUrgeV").textContent = e.target.value;
 $("impReady").onclick = () => openSos(myEx(), false);
-$("impClose").onclick = () => { stopSos(); sosPractice = false; go("dzis"); };
+$("impClose").onclick = () => { stopSos(); sosPractice = false; go(backV); };
 async function impSave(kind) {
   const ex = W.P90_SOS[sosMethod] || {};
   const e = await addEpisode({ kind, emotions: sel.impEmo ? [sel.impEmo] : [], place: sel.impPlace, urge: +$("impUrge").value, helps: ex.name ? [ex.name] : [], source: "sos" });
@@ -1128,7 +1147,7 @@ $("impRes").onclick = async () => {
   impShow("impDone");
 };
 $("impBit").onclick = async () => { const e = await impSave("bit"); if (!e) return; lastSlip = e; resetChips($("v-poslizg")); $("nextOwn").value = ""; show("v-poslizg"); };
-$("impHome").onclick = () => go("dzis");
+$("impHome").onclick = () => go(backV);
 
 // ---------- Dziennik ----------
 let dzF = "all";
@@ -1211,7 +1230,7 @@ function openExSheet(k) {
     if (error) return fail(error);
     S.profile.cwiczenie = k; ls.set("sos_method", k); toast("Ustawione. Tego użyjesz przy „Mam impuls”"); closeExSheet(); renderEx();
   };
-  $("exSheetBody").querySelector("[data-try]").onclick = () => { closeExSheet(); sosPractice = true; show("v-sos"); openSos(k, true); };
+  $("exSheetBody").querySelector("[data-try]").onclick = () => { closeExSheet(); startPractice(k); };
 }
 function closeExSheet() { $("exSheet").hidden = true; }
 $("exSheetX").onclick = closeExSheet;

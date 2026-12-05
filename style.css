@@ -19,7 +19,7 @@ body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--text);font-
 [hidden]{display:none!important}
 img{max-width:100%}
 a{color:var(--accent);text-underline-offset:2px}
-.app{max-width:440px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-top:calc(18px + env(safe-area-inset-top,0px));padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))}
+.app{max-width:440px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-top:calc(18px + env(safe-area-inset-top,0px));padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 .app.wide{max-width:1100px}
 h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;text-transform:uppercase;letter-spacing:.01em;line-height:1.05}
 h1{font-size:34px;font-weight:800} h2{font-size:24px;font-weight:800} h3{font-size:18px;font-weight:700}
@@ -570,3 +570,23 @@ details.danger[open]{display:flex;flex-direction:column;gap:10px}
 .slot.future{opacity:.75}
 .back{display:inline-flex;align-items:center;gap:4px;font-weight:700;font-size:15px;text-decoration:none;background:var(--card2);border:1px solid var(--line);border-radius:99px;padding:7px 14px;align-self:flex-start}
 .slot-h .small{white-space:nowrap}
+/* Zadanie tygodnia */
+.task-do{display:flex;align-items:center;gap:12px;border:2px solid var(--c2);background:var(--c2s);border-radius:14px;padding:12px 14px;font-weight:700;font-size:17px;cursor:pointer}
+.task-do input{width:24px;height:24px;accent-color:var(--c2);flex:none;margin:0}
+.task-do:has(input:checked){background:var(--c2);color:#fff}
+.task-week{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.task-week i{font-style:normal;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--card2);color:var(--muted);border:1.5px solid var(--line)}
+.task-week i.on{background:var(--c2);border-color:var(--c2);color:#fff}
+.task-week i.today{border-color:var(--c2);border-width:2.5px}
+.task-week i.fut{opacity:.5}
+.task-week span{margin-left:auto;font-size:13px;font-weight:700;color:var(--c2)}
+#taskD{margin:0}
+/* Ochrona */
+.def-info{margin:0;background:#fff;border-radius:10px;padding:8px 10px;color:var(--fg)}
+#defCard.all{background:var(--c2s)}
+/* Mam impuls: zawsze pod ręką */
+.urge-fab{position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:15;display:flex;align-items:center;gap:8px;border:0;border-radius:99px;padding:13px 18px 13px 14px;color:#fff;font:800 16px var(--display);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;background:linear-gradient(135deg,#F7AE4A,#E8792E);box-shadow:0 10px 24px -8px rgba(232,121,46,.9);animation:urgeGlow 2.4s ease-in-out infinite}
+.urge-fab .ic{width:22px;height:22px}
+@keyframes urgeGlow{0%,100%{box-shadow:0 10px 24px -8px rgba(232,121,46,.9),0 0 0 0 rgba(240,138,36,.45)}50%{box-shadow:0 10px 24px -8px rgba(232,121,46,.9),0 0 0 10px rgba(240,138,36,0)}}
+body[data-v=v-dziennik] .urge-fab{bottom:calc(148px + env(safe-area-inset-bottom,0px))}
+@media(prefers-reduced-motion:reduce){.urge-fab{animation:none}}
