@@ -17,7 +17,7 @@ let installPrompt = null;
 W.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installPrompt = e; });
 
 function toast(m) { const t = $("toast"); t.textContent = m; t.hidden = false; clearTimeout(t._t); t._t = setTimeout(() => t.hidden = true, 2800); }
-const SCREENS = ["s-loading", "s-deleted", "s-noaccess", "s-login", "s-onboard", "s-safety", "s-q", "s-survey", "s-install", "s-photo1", "v-dzis", "v-higiena", "v-plan", "v-zapisz", "v-poslizg", "v-sos", "v-postep", "v-dziennik", "v-program", "v-profil"];
+const SCREENS = ["s-loading", "s-deleted", "s-noaccess", "s-login", "s-onboard", "s-safety", "s-q", "s-survey", "s-install", "s-photo1", "v-dzis", "v-higiena", "v-plan", "v-zapisz", "v-poslizg", "v-sos", "v-postep", "v-dziennik", "v-program", "v-profil", "v-cwiczenia"];
 function show(id) { SCREENS.forEach(s => $(s).hidden = s !== id); $("nav").hidden = !id.startsWith("v-") || id === "v-sos"; scrollTo(0, 0); }
 function fail(e) { console.error(e); toast("Coś poszło nie tak. Sprawdź internet i spróbuj ponownie."); }
 const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
@@ -301,12 +301,14 @@ function renderHyg(d) {
 function go(v) {
   if (v !== "sos") stopSos();
   show("v-" + v);
-  document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-current", b.dataset.go === v ? "page" : "false"));
+  const tabV = v === "profil" ? "postep" : v;
+  document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-current", b.dataset.go === tabV ? "page" : "false"));
   if (v === "dzis") renderDzis();
   if (v === "postep") renderPostep();
   if (v === "dziennik") renderDziennik();
   if (v === "program") renderProgram();
   if (v === "profil") renderProfil();
+  if (v === "cwiczenia") renderEx();
   if (v === "sos" && !sosPractice) openImpuls();
 }
 document.addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); sosPractice = false; go(g.dataset.go); } });
@@ -1123,40 +1125,90 @@ $("impHome").onclick = () => go("dzis");
 
 // ---------- Dziennik ----------
 let dzF = "all";
-const DZF = [["all", "Wszystko"], ["ci", "Check-iny"], ["imp", "Impulsy i zapisy"], ["txt", "Odpowiedzi"]];
+const DZF = [["all", "Wszystko"], ["ci", "Podsumowania dnia"], ["imp", "Impulsy i zapisy"], ["txt", "Pytania dnia"]];
+const DZH = {
+  all: "Wszystkie Twoje wpisy, od najnowszego.",
+  ci: "Jedno kliknięcie wieczorem na ekranie Dziś: czysty dzień, był impuls albo ugryzłem.",
+  imp: "Impulsy przeczekane przyciskiem „Mam impuls” i momenty zapisane przyciskiem na dole.",
+  txt: "Twoje odpowiedzi na Pytanie dnia z ekranu Dziś. Po kilku tygodniach zobaczysz, jak zmienia się Twoje myślenie."
+};
 function dayDate(d) { return new Date(new Date(S.profile.start_date + "T00:00:00").getTime() + (d - 1) * DAY + 3e6); }
+const dayKey = t => { const x = new Date(t); return x.getFullYear() + "-" + x.getMonth() + "-" + x.getDate(); };
+function dayHead(t) {
+  const lbl = new Date(t).toLocaleDateString("pl-PL", { day: "numeric", month: "long" }), now = Date.now();
+  return dayKey(t) === dayKey(now) ? "Dziś · " + lbl : dayKey(t) === dayKey(now - 864e5) ? "Wczoraj · " + lbl : new Date(t).toLocaleDateString("pl-PL", { weekday: "long" }) + " · " + lbl;
+}
 function renderDziennik() {
   $("dzFilter").innerHTML = DZF.map(([v, t]) => `<button type="button" class="chip" aria-pressed="${dzF === v}" data-f="${v}">${t}</button>`).join("");
   $("dzFilter").querySelectorAll("[data-f]").forEach(b => b.onclick = () => { dzF = b.dataset.f; renderDziennik(); });
+  $("dzHint").textContent = DZH[dzF];
+  $("fabDay").textContent = new Date().toLocaleDateString("pl-PL", { day: "numeric", month: "long" });
   const items = [];
-  if (dzF === "all" || dzF === "ci") S.checkins.forEach(c => { const x = CI.find(q => q[0] === c.status); items.push({ t: dayDate(c.day).getTime() + 20 * 3600e3, ic: x[2], h: x[1], s: "Check-in · dzień " + c.day, cls: c.status === "ugryzlem" ? "bad" : "ok" }); });
-  if (dzF === "all" || dzF === "imp") S.ev.forEach(e => items.push({ t: e.t, ic: e.kind === "bit" ? "undo" : "bolt", h: e.kind === "bit" ? "Obgryzione" : "Impuls powstrzymany", s: [(e.emotions || []).join(", "), e.place, e.urge != null ? `siła ${e.urge}/10` : ""].filter(Boolean).join(" · "), cls: e.kind === "bit" ? "bad" : "ok" }));
-  if (dzF === "all" || dzF === "txt") S.notes.filter(n => n.tekst).forEach(n => items.push({ t: dayDate(n.day).getTime() + 21 * 3600e3, ic: "quote", h: n.pytanie || "Odpowiedź", s: n.tekst, cls: "txt" }));
+  if (dzF === "all" || dzF === "ci") S.checkins.forEach(c => { const x = CI.find(q => q[0] === c.status); items.push({ t: dayDate(c.day).getTime() + 20 * 3600e3, ic: x[2], h: x[1], s: "Podsumowanie dnia", cls: c.status === "ugryzlem" ? "bad" : c.status === "impuls" ? "imp" : "ok", noTime: true }); });
+  if (dzF === "all" || dzF === "imp") S.ev.forEach(e => items.push({ t: e.t, ic: e.kind === "bit" ? "undo" : "bolt", h: e.kind === "bit" ? "Obgryzione" : "Impuls powstrzymany", s: [(e.emotions || []).join(", "), e.place, e.urge != null ? `siła ${e.urge}/10` : ""].filter(Boolean).join(" · "), cls: e.kind === "bit" ? "bad" : "imp" }));
+  if (dzF === "all" || dzF === "txt") S.notes.filter(n => n.tekst).forEach(n => items.push({ t: dayDate(n.day).getTime() + 21 * 3600e3, ic: "quote", h: n.pytanie || "Pytanie dnia", s: n.tekst, cls: "txt", noTime: true }));
   items.sort((a, b) => b.t - a.t);
-  const fmt = t => new Date(t).toLocaleDateString("pl-PL", { day: "numeric", month: "short" }) + (items.find(i => i.t === t && i.cls !== "txt" && i.ic !== "sparkle") ? ", " + new Date(t).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" }) : "");
-  $("dzList").innerHTML = items.length ? items.slice(0, 200).map(i => `<div class="dz ${i.cls}">${IC(i.ic)}<div><b>${esc(i.h)}</b>${i.s ? `<p class="small${i.cls === "txt" ? "" : " muted"}">${esc(i.s)}</p>` : ""}<span class="small muted">${fmt(i.t)}</span></div></div>`).join("")
-    : `<div class="card"><p class="small muted">Jeszcze nic tu nie ma. Zrób check-in na ekranie Dziś albo zapisz moment przyciskiem poniżej.</p></div>`;
+  let last = "", html = "";
+  items.slice(0, 200).forEach(i => {
+    const k = dayKey(i.t);
+    if (k !== last) { html += `<h3 class="dz-day">${esc(dayHead(i.t))}</h3>`; last = k; }
+    const tm = i.noTime ? "" : `<span class="dz-t">${new Date(i.t).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" })}</span>`;
+    html += `<div class="dz ${i.cls}"><span class="dz-ic">${IC(i.ic)}</span><div>${i.cls === "txt" ? `<span class="dz-k">Pytanie dnia</span>` : ""}<b>${esc(i.h)}</b>${i.s ? `<p class="${i.cls === "txt" ? "dz-ans" : "small muted"}">${esc(i.s)}</p>` : ""}</div>${tm}</div>`;
+  });
+  $("dzList").innerHTML = html || `<div class="card empty"><p class="small muted">Jeszcze nic tu nie ma. Zrób podsumowanie dnia na ekranie Dziś albo zapisz moment przyciskiem poniżej.</p></div>`;
 }
 
 // ---------- Program ----------
+const HRT_GDZIE = ["W aplikacji: przycisk „Zapisz moment” i Dziennik", "W aplikacji: zakładka Ćwiczenia i „Mam impuls”", "W aplikacji: Twoje zdanie na ekranie Dziś i rozmowa 1:1", "W aplikacji: oddech kwadratowy i pięść 60 sekund", "W aplikacji: plan „jeśli… to…” i Twoja ochrona"];
+let hrtTimer = null, wkSel = null;
 function renderProgram() {
   const wi = weekInfo();
-  $("hrtList").innerHTML = W.P90_HRT.map(([t, d, ic], i) => `<div class="hrt"><span class="n">${i + 1}</span><span><b>${t}</b><br><span class="small muted">${d}</span></span>${IC(ic)}</div>`).join("");
-  $("weeksList").innerHTML = W.P90_PLAN.map((p, i) => { const w = i + 1, st = wi.maint || w < wi.week ? "past" : w === wi.week ? "now" : "fut";
-    return `<details class="wk ${st}"${st === "now" ? " open" : ""}><summary><span class="n">${w}</span><span><b>${esc(p.title)}</b><br><span class="small muted">${esc(p.phase)}${st === "now" ? " · teraz" : ""}</span></span></summary><p class="small">${esc(p.text)}</p></details>`; }).join("");
-  const mine = myEx();
-  $("exList").innerHTML = Object.entries(W.P90_EX).map(([k, e]) => { const m = W.P90_SOS[k];
-    return `<details class="card ex${k === mine ? " mine" : ""}"><summary>${IC(e.icon)}<span><b>${esc(e.name)}</b><br><span class="small muted">${esc(e.short)}</span></span>${k === mine ? '<span class="badge">Twoje</span>' : ""}</summary>
-      <p class="small">${esc(m ? m.intro : "")}</p>${e.film ? `<button class="btn ghost slim film-btn" type="button" data-film="${e.film}">▶ Zobacz film</button>` : ""}
-      <div class="row">${k === mine ? "" : `<button class="btn ghost" type="button" data-mine="${k}">Ustaw jako moje</button>`}<button class="btn" type="button" data-try="${k}">Wypróbuj teraz</button></div></details>`; }).join("");
-  $("exList").querySelectorAll("[data-mine]").forEach(b => b.onclick = async () => {
-    const { error } = await sb.from("profiles").update({ cwiczenie: b.dataset.mine }).eq("id", S.user.id);
-    if (error) return fail(error);
-    S.profile.cwiczenie = b.dataset.mine; ls.set("sos_method", b.dataset.mine); toast("Ustawione. Tego użyjesz przy „Mam impuls”"); renderProgram();
-  });
-  $("exList").querySelectorAll("[data-try]").forEach(b => b.onclick = () => { sosPractice = true; show("v-sos"); openSos(b.dataset.try, true); });
+  $("hrtList").innerHTML = W.P90_HRT.map(([t, d, ic], i) => `<div class="hrt-f h${i + 1}"><div class="hrt-n">${i + 1}<span> z 5</span></div>${IC(ic)}<b>${t}</b><p>${d}</p><small>${HRT_GDZIE[i]}</small></div>`).join("");
+  $("hrtDots").innerHTML = W.P90_HRT.map((_, i) => `<button type="button" aria-label="Element ${i + 1}" data-h="${i}"></button>`).join("");
+  const car = $("hrtList"), dots = [...$("hrtDots").children];
+  const cur = () => Math.round(car.scrollLeft / car.clientWidth);
+  const mark = () => dots.forEach((d, i) => d.setAttribute("aria-current", i === cur()));
+  car.onscroll = () => mark(); mark();
+  dots.forEach(d => d.onclick = () => { stopHrt(); car.scrollTo({ left: +d.dataset.h * car.clientWidth, behavior: "smooth" }); });
+  const stopHrt = () => { clearInterval(hrtTimer); hrtTimer = null; };
+  car.ontouchstart = car.onpointerdown = stopHrt;
+  stopHrt();
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) hrtTimer = setInterval(() => { if ($("v-program").hidden) return stopHrt(); car.scrollTo({ left: ((cur() + 1) % 5) * car.clientWidth, behavior: "smooth" }); }, 5000);
+  const curW = wi.maint ? 12 : wi.week;
+  if (wkSel == null) wkSel = curW;
+  const showWk = w => { wkSel = w; const p = W.P90_PLAN[w - 1], st = wi.maint || w < curW ? "Za Tobą" : w === curW ? "Ten tydzień" : "Przed Tobą";
+    $("wkNow").innerHTML = `<div class="top"><span class="label">Tydzień ${w} · ${esc(p.phase)}</span><span class="badge${w === curW ? "" : " soft"}">${st}</span></div><h3 class="hook">${esc(p.title)}</h3><p class="small">${esc(p.text)}</p>`;
+    $("weeksList").querySelectorAll("[data-w]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.w === w)); };
+  $("weeksList").innerHTML = W.P90_PLAN.map((p, i) => { const w = i + 1, st = wi.maint || w < curW ? "past" : w === curW ? "now" : "fut";
+    return `<button type="button" class="wkt ${st}" data-w="${w}" aria-label="Tydzień ${w}: ${esc(p.title)}"><b>${w}</b>${st === "past" ? IC("check", "sm") : st === "now" ? "<span>teraz</span>" : ""}</button>`; }).join("");
+  $("weeksList").querySelectorAll("[data-w]").forEach(b => b.onclick = () => showWk(+b.dataset.w));
+  showWk(wkSel);
   renderPlans(wi);
 }
+
+// ---------- Ćwiczenia ----------
+function renderEx() {
+  const mine = myEx();
+  $("exList").innerHTML = Object.entries(W.P90_EX).map(([k, e], i) => `<button type="button" class="ex-t c${i % 5 + 1}${k === mine ? " mine" : ""}" data-ex="${k}">${k === mine ? '<span class="badge">Twoje</span>' : ""}${IC(e.icon)}<b>${esc(e.name)}</b><span>${esc(e.short)}</span>${e.film ? `<em>${IC("camera", "sm")} film</em>` : ""}</button>`).join("");
+  $("exList").querySelectorAll("[data-ex]").forEach(b => b.onclick = () => openExSheet(b.dataset.ex));
+}
+function openExSheet(k) {
+  const e = W.P90_EX[k], m = W.P90_SOS[k], mine = myEx() === k;
+  $("exSheetBody").innerHTML = `<div class="ex-sh-ic">${IC(e.icon)}</div><h2 id="exSheetH">${esc(e.name)}</h2><p class="pg-lead">${esc(e.short)}</p><p class="small">${esc(m ? m.intro : "")}</p>
+    ${e.film ? `<button class="btn ghost slim film-btn" type="button" data-film="${e.film}">▶ Zobacz film</button>` : ""}
+    <div class="stack" style="gap:8px"><button class="btn" type="button" data-try="${k}">Wypróbuj teraz</button>${mine ? '<p class="small muted center">To jest Twoje ćwiczenie na impuls.</p>' : `<button class="btn ghost" type="button" data-mine="${k}">Ustaw jako moje</button>`}</div>`;
+  $("exSheet").hidden = false;
+  const mb = $("exSheetBody").querySelector("[data-mine]");
+  if (mb) mb.onclick = async () => {
+    const { error } = await sb.from("profiles").update({ cwiczenie: k }).eq("id", S.user.id);
+    if (error) return fail(error);
+    S.profile.cwiczenie = k; ls.set("sos_method", k); toast("Ustawione. Tego użyjesz przy „Mam impuls”"); closeExSheet(); renderEx();
+  };
+  $("exSheetBody").querySelector("[data-try]").onclick = () => { closeExSheet(); sosPractice = true; show("v-sos"); openSos(k, true); };
+}
+function closeExSheet() { $("exSheet").hidden = true; }
+$("exSheetX").onclick = closeExSheet;
+$("exSheet").onclick = e => { if (e.target === $("exSheet")) closeExSheet(); };
 
 // ---------- Profil ----------
 function renderProfil() {
@@ -1174,7 +1226,7 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-edit
 $("przypGodz").onchange = async e => {
   const h = +e.target.value, { error } = await sb.from("profiles").update({ przyp_godz: h }).eq("id", S.user.id);
   if (error) return fail(error);
-  S.profile.przyp_godz = h; toast(`Wieczorny check-in o ${h}:00`);
+  S.profile.przyp_godz = h; toast(`Podsumowanie dnia o ${h}:00`);
 };
 
 // ---------- Postęp: seria i kamienie milowe ----------

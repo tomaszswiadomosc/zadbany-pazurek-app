@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Zadbany Pazurek">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=34">
+<link rel="stylesheet" href="style.css?v=35">
 </head>
 <body>
 <div class="app">
@@ -172,16 +172,16 @@
       <div class="tile"><i data-ic="bolt"></i><b id="tRes">0</b><span>powstrzymane impulsy</span></div>
     </div>
     <div class="card" id="ciCard">
-      <div class="label">Codzienny check-in</div>
-      <h3>Jak dziś idzie?</h3>
+      <div class="label"><i data-ic="moon"></i>Podsumowanie dnia</div>
+      <h3 class="hook">Jak dziś poszło?</h3>
       <div class="ci" id="ciBtns"></div>
       <p class="small muted" id="ciMsg"></p>
     </div>
     <button class="urge-btn" id="urgeBtn" type="button"><i data-ic="bolt"></i><span><b>Mam impuls</b><small>Przeprowadzę Cię przez najbliższą minutę</small></span><i data-ic="chevron"></i></button>
     <div class="card ja-card" id="jaCard" hidden><i data-ic="quote"></i><p id="jaTxt"></p><a href="#" class="small" data-edit="ja">Zmień</a></div>
-    <div class="card" id="qdCard">
-      <div class="label">Pytanie dnia · od siebie</div>
-      <h3 id="qdQ"></h3>
+    <div class="card qd" id="qdCard">
+      <div class="label"><i data-ic="quote"></i>Pytanie dnia · napisz od siebie</div>
+      <h3 class="hook big" id="qdQ"></h3>
       <textarea id="qdA" rows="3" maxlength="2000" placeholder="Napisz kilka słów od siebie. Nikt tego nie ocenia."></textarea>
       <button class="btn" id="qdSave" type="button">Zapisz odpowiedź</button>
       <p class="small muted" id="qdSaved" hidden>Zapisane ✓ Możesz zmienić odpowiedź do końca dnia.</p>
@@ -197,32 +197,35 @@
     </div>
 
     <div class="card" id="defCard" hidden>
-      <div class="top"><div class="label">Twoja ochrona</div><b class="small" id="defCount"></b></div>
+      <div class="top"><div class="label"><i data-ic="shield"></i>Twoja ochrona</div><b class="small" id="defCount"></b></div>
+      <h3 class="hook">Co Cię dziś chroni?</h3>
       <div id="defList" class="stack" style="gap:10px"></div>
       <p class="small muted">Dobrane do Twoich odpowiedzi. Większość gryzienia zaczyna się w tych samych miejscach, więc przygotuj je zawczasu.</p>
     </div>
 
     <div class="card">
       <div class="label" id="taskLbl">Zadanie tygodnia · odhacz dzisiaj</div>
-      <label class="task"><input type="checkbox" id="taskDone"><span><b id="taskT"></b><br><span class="small muted" id="taskD"></span></span></label>
+      <label class="task"><input type="checkbox" id="taskDone"><span><b class="hook" id="taskT"></b><span class="small muted" id="taskD"></span></span></label>
       <button class="btn add-moment" type="button" data-go="zapisz"><span class="plus">+</span> Zapisz moment</button>
     </div>
 
     <div class="card" id="drillCard">
-      <div class="top"><div class="label">Twój dzień · obserwacja i ćwiczenie</div><b id="drillCount"></b></div>
+      <div class="top"><div class="label"><i data-ic="eye"></i>Twój dzień</div><b id="drillCount"></b></div>
+      <h3 class="hook">Obserwuj i ćwicz w każdej porze dnia</h3>
       <div id="slots" class="slots"></div>
       <p class="small muted">W każdej porze: obserwuj i zapisuj każdy moment, a potem zrób ćwiczenie na sucho, najlepiej wtedy, gdy NIE masz ochoty gryźć.</p>
     </div>
 
     <div class="card" id="hygCard">
-      <div class="top"><div class="label">Higiena paznokci · odhacz dziś</div><b id="hygCount" class="nowrap"></b></div>
+      <div class="top"><div class="label"><i data-ic="drop"></i>Higiena paznokci</div><b id="hygCount" class="nowrap"></b></div>
+      <h3 class="hook">Zadbaj dziś o dłonie</h3>
       <div class="hyg-list" id="hygList"></div>
       <button class="btn ghost" type="button" data-go="higiena">Jak to robić · grafiki</button>
     </div>
 
     <div class="card" id="pushCard" hidden>
       <div class="label">Przypomnienia</div>
-      <p class="small">3 krótkie przypomnienia dziennie: rano o 8:00, w południe o 13:00 i wieczorny check-in (godzinę zmienisz w Profilu).</p>
+      <p class="small">3 krótkie przypomnienia dziennie: rano o 8:00, w południe o 13:00 i wieczorne podsumowanie dnia (godzinę zmienisz w Profilu).</p>
       <div class="row"><button class="btn" type="button" id="pushOn">Włącz przypomnienia</button><button class="btn ghost" type="button" id="pushLater">Nie teraz</button></div>
       <p class="small muted" id="pushIos" hidden>Na iPhonie przypomnienia działają, gdy otwierasz aplikację z ikony na ekranie początkowym.</p>
     </div>
@@ -387,35 +390,54 @@
 
   <!-- APLIKACJA: Dziennik -->
   <section id="v-dziennik" class="stack" hidden>
-    <h1>Dziennik</h1>
-    <div class="chips" id="dzFilter"></div>
+    <div class="pg-head"><h1 class="big-h">Dziennik</h1><p class="pg-lead">Wszystko, co zapisujesz, w jednym miejscu. Po kilku dniach zobaczysz, kiedy i dlaczego ręka idzie do ust.</p></div>
+    <div class="chips dz-f" id="dzFilter"></div>
+    <p class="dz-hint" id="dzHint"></p>
     <div id="dzList" class="stack"></div>
-    <button class="fab" type="button" data-go="zapisz" aria-label="Zapisz moment"><i data-ic="edit"></i> Zapisz moment</button>
+    <div class="fab-wrap"><button class="fab" id="fab" type="button" data-go="zapisz"><i data-ic="plus"></i><span>Zapisz moment z <b id="fabDay">dziś</b></span></button></div>
   </section>
 
   <!-- APLIKACJA: Program -->
   <section id="v-program" class="stack" hidden>
-    <h1>Program</h1>
-    <div class="card hrt-head"><div><b>Odwracanie nawyku (HRT)</b><p class="small muted">Metoda z najlepszymi wynikami w badaniach nad obgryzaniem paznokci. Program 90 dni prowadzi Cię przez jej 5 elementów.</p></div><i data-ic="hand"></i></div>
-    <div class="label">5 elementów</div>
-    <div class="card" id="hrtList"></div>
-    <div class="label">Twój plan 12 tygodni</div>
-    <div class="card" id="weeksList"></div>
-    <div class="label">Biblioteka ćwiczeń</div>
-    <div class="stack" id="exList" style="gap:10px"></div>
+    <div class="pg-head center"><h1 class="big-h">Program 90 dni</h1><p class="pg-lead">Odwracanie nawyku (HRT). Metoda z najlepszymi wynikami w badaniach nad obgryzaniem paznokci.</p></div>
+    <div class="sec">
+      <h2 class="sec-h">5 elementów metody</h2>
+      <div class="hrt-car" id="hrtList" tabindex="0" aria-label="5 elementów metody, przesuń w bok"></div>
+      <div class="dots" id="hrtDots"></div>
+    </div>
+    <div class="sec">
+      <h2 class="sec-h">Twoje 12 tygodni</h2>
+      <div class="card wk-now" id="wkNow"></div>
+      <div class="wk-grid" id="weeksList"></div>
+    </div>
+    <div class="sec">
+      <h2 class="sec-h">Twoje narzędzia</h2>
+      <div class="tool-grid">
+        <button class="tool t2" type="button" data-go="cwiczenia"><i data-ic="dumbbell"></i><b>Ćwiczenia</b><span>9 sposobów na impuls</span></button>
+        <button class="tool t3" type="button" data-go="higiena"><i data-ic="drop"></i><b>Higiena paznokci</b><span>Grafiki krok po kroku</span></button>
+        <button class="tool t4" type="button" data-guide><i data-ic="book"></i><b>Suplementacja</b><span>Co jeść dla paznokci</span></button>
+        <button class="tool t5" type="button" data-go="dziennik"><i data-ic="list"></i><b>Dziennik</b><span>Twoje zapisy</span></button>
+      </div>
+    </div>
     <div class="card" id="planCard">
-      <div class="top"><div class="label">Mój plan „jeśli… to…”</div><a href="#" id="planAdd" class="small">Dodaj plan</a></div>
+      <div class="top"><div class="label"><i data-ic="map"></i>Mój plan</div><a href="#" id="planAdd" class="small">Dodaj plan</a></div>
+      <h3 class="hook">Jeśli… to…</h3>
       <div id="planList" class="stack" style="gap:8px"></div>
     </div>
-
-    <div class="card"><div class="label">Dbanie o dłonie</div>
-      <button class="btn ghost" type="button" data-go="higiena">Higiena paznokci · grafiki</button>
-      <button class="btn ghost" type="button" data-guide>Suplementacja i odżywianie</button></div>
   </section>
+
+  <!-- APLIKACJA: biblioteka ćwiczeń -->
+  <section id="v-cwiczenia" class="stack" hidden>
+    <div class="pg-head center"><h1 class="big-h">Ćwiczenia</h1><p class="pg-lead">Wybierz jedno jako swoje. Aplikacja poda je, gdy klikniesz „Mam impuls”.</p></div>
+    <div class="ex-grid" id="exList"></div>
+    <p class="small muted center">Dotknij ćwiczenia, żeby zobaczyć, jak je zrobić.</p>
+  </section>
+  <div class="sheet" id="exSheet" hidden><div class="sheet-in" role="dialog" aria-modal="true" aria-labelledby="exSheetH"><button class="sheet-x" type="button" id="exSheetX" aria-label="Zamknij">✕</button><div id="exSheetBody"></div></div></div>
 
   <!-- APLIKACJA: Postęp -->
   <section id="v-postep" class="stack" hidden>
-    <h1>Twój postęp</h1>
+    <div class="seg2"><button type="button" data-go="postep" aria-pressed="true">Postęp</button><button type="button" data-go="profil" aria-pressed="false">Profil</button></div>
+    <h1 class="big-h">Twój postęp</h1>
     <div class="card"><div class="label">Zdjęcia dłoni (bez twarzy)</div>
       <div class="photos">
         <label class="ph" id="phL"><input type="file" accept="image/*" capture="environment" hidden id="fileL"><span class="ph-t">Dodaj zdjęcie z dzisiaj<br><b>lewa dłoń</b></span></label>
@@ -436,29 +458,32 @@
       <div class="tiles in-card"><div class="tile"><i data-ic="flame"></i><b id="pCur">0</b><span>obecna seria</span></div><div class="tile"><i data-ic="trophy"></i><b id="pBest">0</b><span>najdłuższa</span></div><div class="tile"><i data-ic="check"></i><b id="pClean">0</b><span>czyste dni łącznie</span></div></div></div>
     <div class="card"><div class="top"><div class="label">Kamienie milowe</div><span class="small muted" id="msCount"></span></div><div id="msList" class="ms-list"></div></div>
     <div class="card"><div class="label">Ankieta: start i teraz</div><div id="svTable"></div></div>
-    <div class="card"><div class="label">Ostatnie 14 dni</div><div class="bars" id="bars"></div>
-      <div class="legend"><span class="lb">Obgryzione</span><span class="lr">Powstrzymane</span></div></div>
     <div class="card" id="calCard"><div class="top"><div class="label">Kalendarz 90 dni</div><span class="small muted" id="calDay"></span></div>
       <p class="cal-stage" id="calStage"></p>
       <div id="cal"></div>
       <div class="cal-legend"><span><i class="c-ok"></i>Bez obgryzania</span><span><i class="c-bad"></i>Obgryzione</span><span><i class="c-none"></i>Brak zapisów</span><span><i class="c-today"></i>Dziś</span></div>
       <p class="small" id="calInfo"></p>
       <p class="small muted" id="calSum"></p></div>
-    <div class="card"><div class="label">Twój wzorzec</div><p id="insight"></p></div>
-    <div class="card"><div class="label">Najczęstsze emocje</div><div class="stack" id="emoBars" style="gap:8px"></div></div>
-    <div class="card"><div class="label">Co czujesz w palcach</div><div class="stack" id="fingerBars" style="gap:8px"></div></div>
-    <div class="card"><div class="label">Pora dnia</div><div class="stack" id="timeBars" style="gap:8px"></div></div>
-    <div class="card"><div class="label">Świadomość i ćwiczenia</div><p id="aware"></p><p id="drillSum" class="small muted"></p></div>
+    <details class="card fold" id="anaFold"><summary><span><span class="label"><i data-ic="chart"></i>Analiza</span><b class="hook">Twój wzorzec gryzienia</b></span><i data-ic="chevron"></i></summary>
+    <div class="sub"><div class="label">Ostatnie 14 dni</div><div class="bars" id="bars"></div>
+      <div class="legend"><span class="lb">Obgryzione</span><span class="lr">Powstrzymane</span></div></div>
+    <div class="sub"><div class="label">Twój wzorzec</div><p id="insight"></p></div>
+    <div class="sub"><div class="label">Najczęstsze emocje</div><div class="stack" id="emoBars" style="gap:8px"></div></div>
+    <div class="sub"><div class="label">Co czujesz w palcach</div><div class="stack" id="fingerBars" style="gap:8px"></div></div>
+    <div class="sub"><div class="label">Pora dnia</div><div class="stack" id="timeBars" style="gap:8px"></div></div>
+    <div class="sub"><div class="label">Świadomość i ćwiczenia</div><p id="aware"></p><p id="drillSum" class="small muted"></p></div>
+    </details>
 <footer><span class="appname"></span> · program stworzony przez <span class="trainer"></span> · narzędzie wspierające, nie zastępuje terapii</footer>
   </section>
 
   <!-- APLIKACJA: Profil -->
   <section id="v-profil" class="stack" hidden>
-    <h1>Profil</h1>
+    <div class="seg2"><button type="button" data-go="postep" aria-pressed="false">Postęp</button><button type="button" data-go="profil" aria-pressed="true">Profil</button></div>
+    <h1 class="big-h">Profil</h1>
     <div class="card"><div class="label">Twoje odpowiedzi</div><div id="profRows" class="prof-rows"></div></div>
     <div class="card"><div class="top"><div class="label">Przypomnienia</div><b class="small" id="pushState"></b></div>
-      <p class="small">Rano o 8:00, w południe o 13:00 i wieczorny check-in o wybranej godzinie.</p>
-      <label class="label" for="przypGodz">Wieczorny check-in</label>
+      <p class="small">Rano o 8:00, w południe o 13:00 i wieczorne podsumowanie dnia o wybranej godzinie.</p>
+      <label class="label" for="przypGodz">Wieczorne podsumowanie dnia</label>
       <select id="przypGodz"></select>
       <button class="btn ghost" type="button" id="pushOn2" hidden>Włącz przypomnienia</button>
       <p class="small muted" id="pushHint"></p></div>
@@ -481,8 +506,8 @@
   <button class="tab" data-go="dzis"><i data-ic="sun"></i>Dziś</button>
   <button class="tab" data-go="dziennik"><i data-ic="list"></i>Dziennik</button>
   <button class="tab" data-go="program"><i data-ic="grid"></i>Program</button>
+  <button class="tab" data-go="cwiczenia"><i data-ic="dumbbell"></i>Ćwiczenia</button>
   <button class="tab" data-go="postep"><i data-ic="chart"></i>Postęp</button>
-  <button class="tab" data-go="profil"><i data-ic="user"></i>Profil</button>
 </div></nav>
 <div class="modal" id="media" hidden role="dialog" aria-modal="true" aria-labelledby="mediaH">
   <div class="modal-in">
@@ -493,9 +518,9 @@
 <div class="toast" id="toast" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=34"></script>
-<script src="icons.js?v=34"></script>
-<script src="plan.js?v=34"></script>
-<script src="app.js?v=34"></script>
+<script src="config.js?v=35"></script>
+<script src="icons.js?v=35"></script>
+<script src="plan.js?v=35"></script>
+<script src="app.js?v=35"></script>
 </body>
 </html>
