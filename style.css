@@ -592,3 +592,14 @@ body[data-v=v-dziennik] .urge-fab{bottom:calc(148px + env(safe-area-inset-bottom
 @media(prefers-reduced-motion:reduce){.urge-fab{animation:none}}
 
 .hyg-step img.foto{aspect-ratio:1;object-fit:cover;box-shadow:0 12px 26px -16px rgba(14,42,68,.45)}
+
+/* Higiena: wyraźne hooki sekcji */
+.hg-sec{gap:10px}
+.hg-sec>.hook{margin:2px 0 0}
+.hg1{background:linear-gradient(160deg,var(--c1s),#fff 60%);border-color:#BFE0F4}
+.hg1 .label,.hg1 .label .ic{color:var(--c1)}
+.hg2{background:linear-gradient(160deg,var(--c2s),#fff 60%);border-color:#BFE8DE}
+.hg2 .label,.hg2 .label .ic{color:var(--c2)}
+.hg3{background:linear-gradient(160deg,var(--c4s),#fff 60%);border-color:#F6DDB8}
+.hg3 .label,.hg3 .label .ic{color:var(--c4)}
+.hg-sec .hyg-step:first-of-type{border-top:1px solid var(--line);padding-top:14px}
