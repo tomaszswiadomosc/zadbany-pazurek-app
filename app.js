@@ -287,7 +287,7 @@ const HYG = [
 function renderHyg(d) {
   const n = HYG.filter(h => S.hyg.has(d + ":" + h.id)).length;
   $("hygCount").textContent = `${n} z 3`;
-  $("hygList").innerHTML = HYG.map(h => `<label class="task hyg"><input type="checkbox" data-hyg="${h.id}"${S.hyg.has(d + ":" + h.id) ? " checked" : ""}><img src="grafiki/higiena/${h.id}.svg" alt=""><span><b>${h.t}</b><br><span class="small muted">${h.d}</span></span></label>`).join("");
+  $("hygList").innerHTML = HYG.map(h => `<label class="task hyg"><input type="checkbox" data-hyg="${h.id}"${S.hyg.has(d + ":" + h.id) ? " checked" : ""}><img src="grafiki/higiena/mini-${h.id}.jpg" alt=""><span><b>${h.t}</b><br><span class="small muted">${h.d}</span></span></label>`).join("");
   $("hygList").querySelectorAll("[data-hyg]").forEach(cb => cb.onchange = async () => {
     const on = cb.checked, item = cb.dataset.hyg, k = d + ":" + item;
     const r = on ? await sb.from("hygiene_done").upsert({ user_id: S.user.id, day: d, item })

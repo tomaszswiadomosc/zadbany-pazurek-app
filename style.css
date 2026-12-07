@@ -233,7 +233,7 @@ details.danger[open]{display:flex;flex-direction:column;gap:10px}
 /* Higiena paznokci */
 .hyg-list{display:flex;flex-direction:column;gap:12px;margin:6px 0 12px}
 .task.hyg{align-items:center}
-.task.hyg img{width:56px;height:42px;object-fit:cover;border-radius:8px;flex:none}
+.task.hyg img{width:52px;height:52px;object-fit:cover;border-radius:50%;flex:none;box-shadow:0 0 0 2px #fff,0 4px 10px -4px rgba(14,42,68,.35)}
 .task.hyg b{font-size:17px}
 .hyg-step{display:flex;flex-direction:column;gap:10px;padding:14px 0;border-top:1px solid var(--line)}
 .hyg-step:first-of-type{border-top:0;padding-top:4px}
@@ -590,3 +590,5 @@ details.danger[open]{display:flex;flex-direction:column;gap:10px}
 @keyframes urgeGlow{0%,100%{box-shadow:0 10px 24px -8px rgba(232,121,46,.9),0 0 0 0 rgba(240,138,36,.45)}50%{box-shadow:0 10px 24px -8px rgba(232,121,46,.9),0 0 0 10px rgba(240,138,36,0)}}
 body[data-v=v-dziennik] .urge-fab{bottom:calc(148px + env(safe-area-inset-bottom,0px))}
 @media(prefers-reduced-motion:reduce){.urge-fab{animation:none}}
+
+.hyg-step img.foto{aspect-ratio:1;object-fit:cover;box-shadow:0 12px 26px -16px rgba(14,42,68,.45)}
