@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Zadbany Pazurek">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=39">
+<link rel="stylesheet" href="style.css?v=40">
 </head>
 <body>
 <div class="app">
@@ -56,7 +56,7 @@
 
   <!-- Krok 1: dane i zgody -->
   <section id="s-onboard" class="stack" hidden>
-    <div class="label">Krok 1 z 6</div>
+    <div class="label">Krok 1 z 5</div>
     <h1>Witaj w programie</h1>
     <form class="card" id="onbForm">
       <label class="label" for="fn">Imię</label><input type="text" id="fn" required autocomplete="given-name">
@@ -73,7 +73,7 @@
 
   <!-- Krok 2: bezpieczeństwo (też jako ekran informacyjny) -->
   <section id="s-safety" class="stack" hidden>
-    <div class="label" id="safetyStep">Krok 2 z 6</div>
+    <div class="label" id="safetyStep">Krok 2 z 5</div>
     <h1>Kiedy iść do lekarza</h1>
     <p class="muted">Aplikacja pomaga zmienić nawyk, ale nie leczy. Zgłoś się do specjalisty, jeśli zauważysz u siebie:</p>
     <div class="card">
@@ -100,7 +100,7 @@
 
   <!-- Krok 3: pytania o Ciebie (też do zmiany w Profilu) -->
   <section id="s-q" class="stack" hidden>
-    <div class="q-top"><button class="q-back" id="qBack" type="button" aria-label="Wstecz"><i data-ic="chevron" class="flip"></i></button><div class="q-dots" id="qDots"></div><span class="label" id="qStep">Krok 3 z 6</span></div>
+    <div class="q-top"><button class="q-back" id="qBack" type="button" aria-label="Wstecz"><i data-ic="chevron" class="flip"></i></button><div class="q-dots" id="qDots"></div><span class="label" id="qStep">Krok 3 z 5</span></div>
     <div id="qBody" class="stack"></div>
     <button class="btn" id="qNext" type="button" disabled>Dalej</button>
     <button class="btn ghost" id="qSkip" type="button" hidden>Uzupełnię później</button>
@@ -108,7 +108,7 @@
 
   <!-- Ankieta postępu (krok 4 oraz dni 14, 30, 60, 90) -->
   <section id="s-survey" class="stack" hidden>
-    <div class="label" id="surveyStep">Krok 4 z 6</div>
+    <div class="label" id="surveyStep">Krok 4 z 5</div>
     <h1 id="surveyH">Gdzie jesteś na starcie</h1>
     <p class="muted">Trzy pytania, 30 sekund. Powtórzysz je w dniu 14, 30, 60 i 90, żeby zobaczyć realną zmianę.</p>
     <div class="card"><div class="label">Ile razy dziennie obgryzasz paznokcie (średnio z ostatniego tygodnia)?</div>
@@ -125,17 +125,24 @@
 
   <!-- Krok 4: dodanie do ekranu -->
   <section id="s-install" class="stack" hidden>
-    <div class="label">Krok 5 z 6</div>
-    <h1>Dodaj aplikację do ekranu telefonu</h1>
-    <p class="muted">Wtedy otwierasz ją jednym dotknięciem jak zwykłą aplikację. Na iPhonie tylko tak będą działać przypomnienia, które dodamy wkrótce.</p>
-    <div class="card"><ol class="list" id="installSteps"></ol></div>
-    <button class="btn" id="installDone">Gotowe, dalej</button>
+    <div class="label" id="installStep">Zanim zaczniesz</div>
+    <h1>Dodaj aplikację na ekran telefonu</h1>
+    <p class="muted">Zajmie Ci to 20 sekund. Potem otwierasz Zadbany Pazurek jedną ikoną, jak każdą aplikację, i dostajesz przypomnienia.</p>
+    <div class="note warn" id="installInApp" hidden></div>
+    <div class="seg2" id="installOs"><button type="button" data-os="ios" aria-pressed="true">iPhone</button><button type="button" data-os="and" aria-pressed="false">Android</button></div>
+    <button class="btn" id="installNow" hidden>Zainstaluj jednym dotknięciem</button>
+    <ol class="inst" id="installSteps"></ol>
+    <div id="installAfter" class="card inst-after" hidden>
+      <img src="icons/icon-192.png" alt="">
+      <div><b>Gotowe? Otwórz aplikację z ikony</b><p class="small muted" id="installAfterTxt"></p></div>
+    </div>
+    <button class="btn" id="installDone">Dodałem/am, dalej</button>
     <button class="btn ghost" id="installLater">Zrobię to później</button>
   </section>
 
   <!-- Krok 5: zdjęcie dnia 1 -->
   <section id="s-photo1" class="stack" hidden>
-    <div class="label">Krok 6 z 6</div>
+    <div class="label">Krok 5 z 5</div>
     <h1>Zdjęcie na start</h1>
     <p class="muted">Zrób dwa zdjęcia: osobno lewą i osobno prawą dłoń. Za kilka tygodni porównasz je z kolejnymi.</p>
     <ol class="photo-how">
@@ -171,6 +178,13 @@
       <p class="small muted" id="ciMsg"></p>
     </div>
     <button class="urge-btn" id="urgeBtn" type="button"><i data-ic="bolt"></i><span><b>Mam impuls</b><small>Przeprowadzę Cię przez najbliższą minutę</small></span><i data-ic="chevron"></i></button>
+    <div class="card ex-pick" id="exPick" hidden>
+      <div class="label"><i data-ic="hand"></i>Twoje ćwiczenie na impuls</div>
+      <h3 class="hook">Wybierz, co zrobisz zamiast gryzienia</h3>
+      <p class="small">W bibliotece masz 9 ćwiczeń. W pierwszych dniach wypróbuj 2 lub 3 i ustaw jako swoje to, które działa najlepiej. Do tego czasu „Mam impuls” poprowadzi Cię przez zaciskanie pięści.</p>
+      <p class="small" id="exPickRec" hidden></p>
+      <button class="btn" type="button" data-go="cwiczenia">Wybierz ćwiczenie</button>
+    </div>
     <div class="card hero-streak">
       <div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="rt"/><circle cx="60" cy="60" r="52" class="rf" id="strRing"/></svg>
         <div class="ring-in"><b id="strN">0</b><span id="strUnit">dni</span></div></div>
@@ -525,9 +539,9 @@
 <button class="urge-fab" id="urgeFab" type="button" hidden aria-label="Mam impuls"><i data-ic="bolt"></i><span>Mam impuls</span></button>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=39"></script>
-<script src="icons.js?v=39"></script>
-<script src="plan.js?v=39"></script>
-<script src="app.js?v=39"></script>
+<script src="config.js?v=40"></script>
+<script src="icons.js?v=40"></script>
+<script src="plan.js?v=40"></script>
+<script src="app.js?v=40"></script>
 </body>
 </html>

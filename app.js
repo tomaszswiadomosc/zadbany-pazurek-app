@@ -62,9 +62,21 @@ bindChips(document);
 // Lista dostępu: do aplikacji wchodzą tylko osoby z listy (opłacone albo dodane przez trenera). Pilnuje tego też baza (bezpieczenstwo.sql).
 // Gdy w bazie nie ma jeszcze funkcji (przed uruchomieniem dostep.sql), aplikacja działa jak dotąd.
 async function accessCheck(rpc, args) {
-  const { data, error } = await sb.rpc(rpc, args);
-  return error ? true : data === true;
+  let r = await sb.rpc(rpc, args);
+  if (r.error) { await new Promise(ok => setTimeout(ok, 800)); r = await sb.rpc(rpc, args); }
+  // Przy awarii serwera nie wyrzucamy płacących (zapis i tak blokuje baza). Odpowiedź „nie” zawsze blokuje.
+  return r.error ? true : r.data === true;
 }
+// Dostęp sprawdzany także w trakcie używania: po powrocie do aplikacji i co 10 minut
+let lastAccess = 0;
+async function recheckAccess(force) {
+  if (!S.user || S.blocked || (!force && Date.now() - lastAccess < 120e3)) return;
+  lastAccess = Date.now();
+  const { data, error } = await sb.rpc("my_access");
+  if (!error && data === false) { S.blocked = true; await sb.auth.signOut(); showNoAccess(); }
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) recheckAccess(); });
+setInterval(() => recheckAccess(true), 600e3);
 function showNoAccess() {
   const u = C.LANDING_URL; const j = $("noaccessJoin");
   if (u) j.href = u; else j.hidden = true;
@@ -90,7 +102,7 @@ $("codeBack").onclick = () => { $("codeForm").hidden = true; $("loginForm").hidd
 
 async function boot() {
   const { data: { session } } = await sb.auth.getSession();
-  if (!session) return show("s-login");
+  if (!session) return !isStandalone() && !ls.get("install_seen") ? openInstall(true) : show("s-login");
   if (!(await accessCheck("my_access"))) { S.blocked = true; await sb.auth.signOut(); return showNoAccess(); }
   S.user = session.user;
   const { data: prof, error } = await sb.from("profiles").select("*").eq("id", S.user.id).maybeSingle();
@@ -140,7 +152,7 @@ $("onbForm").onsubmit = async e => {
 let safetyOnboarding = true;
 function openSafety(onb) {
   safetyOnboarding = onb;
-  $("safetyStep").textContent = onb ? "Krok 2 z 6" : "Informacja";
+  $("safetyStep").textContent = onb ? "Krok 2 z 5" : "Informacja";
   $("safetyOk").textContent = onb ? "Rozumiem, chcę kontynuować" : "Wróć";
   show("s-safety");
 }
@@ -158,7 +170,7 @@ let surveyCp = 1, surveyOnb = true;
 function openSurvey(cp, onb) {
   surveyCp = cp; surveyOnb = onb;
   resetChips($("s-survey")); $("svUrge").value = 5; $("svUrgeV").textContent = 5; $("svShame").value = 5; $("svShameV").textContent = 5;
-  $("surveyStep").textContent = onb ? "Krok 4 z 6" : `Ankieta · dzień ${cp}`;
+  $("surveyStep").textContent = onb ? "Krok 4 z 5" : `Ankieta · dzień ${cp}`;
   $("surveyH").textContent = cp === 1 ? "Gdzie jesteś na starcie" : `Jak jest po ${cp} dniach`;
   $("svLater").hidden = onb;
   show("s-survey");
@@ -181,20 +193,63 @@ function dueCheckpoint() {
   return cp && !S.surveys.some(s => s.checkpoint === cp) ? cp : null;
 }
 
-// ---------- Krok 4: dodanie do ekranu ----------
-function openInstall() {
-  const steps = isIOS
-    ? ["Otwórz tę stronę w przeglądarce Safari.", "Dotknij ··· obok paska adresu, potem „Udostępnij”. W starszym iPhonie „Udostępnij” (kwadrat ze strzałką) jest od razu na dolnym pasku.", "Wybierz „Do ekranu głównego” (jeśli nie widzisz, dotknij „Pokaż więcej”), potem „Dodaj”.", "Od teraz otwieraj aplikację z ikony na ekranie."]
-    : ["Otwórz tę stronę w przeglądarce Chrome.", "Dotknij menu ⋮ w prawym górnym rogu.", "Wybierz „Zainstaluj aplikację” albo „Dodaj do ekranu głównego”.", "Od teraz otwieraj aplikację z ikony na ekranie."];
-  $("installSteps").innerHTML = steps.map(s => `<li>${s}</li>`).join("");
-  $("installDone").textContent = installPrompt ? "Zainstaluj teraz" : "Gotowe, dalej";
-  show("s-install");
-}
-$("installDone").onclick = async () => {
-  if (installPrompt) { installPrompt.prompt(); try { await installPrompt.userChoice; } catch (e) {} installPrompt = null; }
-  ls.set("install_seen", "1"); nextStep();
+// ---------- Dodanie do ekranu (przed logowaniem albo jako dodatkowy krok) ----------
+const SV = {
+  dots: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+  vdots: '<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',
+  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',
+  inst: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/></svg>'
 };
-$("installLater").onclick = () => { ls.set("install_seen", "1"); nextStep(); };
+const IN_APP = /Instagram|FBAN|FBAV|FB_IAB|Messenger|musical_ly|Bytedance|TikTok/i.test(navigator.userAgent);
+let installPre = false, installOs = isIOS ? "ios" : "and";
+const instStep = (t, mock, extra) => `<li><div class="inst-t">${t}${extra ? `<small>${extra}</small>` : ""}</div>${mock ? `<div class="inst-mock">${mock}</div>` : ""}</li>`;
+const pill = (ic, txt, cls) => `<span class="ipill ${cls || ""}">${ic ? `<i>${ic}</i>` : ""}${txt ? `<span>${txt}</span>` : ""}</span>`;
+const iconMock = '<span class="iapp"><img src="icons/icon-192.png" alt=""><small>Zadbany Pazurek</small></span>';
+function renderInstall() {
+  $("installOs").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.os === installOs));
+  const ios = installOs === "ios";
+  $("installSteps").innerHTML = ios ? [
+    instStep("Na dole ekranu, obok paska adresu, dotknij <b>···</b>", pill(SV.dots, "", "round"), "W starszym iPhonie od razu widzisz ikonę „Udostępnij”. Wtedy przejdź do kroku 2."),
+    instStep("Dotknij <b>Udostępnij</b>", pill(SV.share, "Udostępnij")),
+    instStep("Przewiń w dół i wybierz <b>Do ekranu głównego</b>", pill(SV.plus, "Do ekranu głównego", "wide"), "Nie widzisz? Dotknij „Pokaż więcej”."),
+    instStep("W prawym górnym rogu dotknij <b>Dodaj</b>", pill("", "Dodaj", "txt")),
+    instStep("Na ekranie telefonu pojawi się ikona. <b>Od teraz otwieraj aplikację z niej.</b>", iconMock)
+  ].join("") : [
+    instStep("W prawym górnym rogu Chrome dotknij <b>⋮</b>", pill(SV.vdots, "", "round")),
+    instStep("Wybierz <b>Zainstaluj aplikację</b> albo <b>Dodaj do ekranu głównego</b>", pill(SV.inst, "Zainstaluj aplikację", "wide")),
+    instStep("Potwierdź: <b>Zainstaluj</b>", pill("", "Zainstaluj", "txt")),
+    instStep("Na ekranie telefonu pojawi się ikona. <b>Od teraz otwieraj aplikację z niej.</b>", iconMock)
+  ].join("");
+  $("installNow").hidden = ios || !installPrompt;
+  $("installAfterTxt").textContent = ios
+    ? "Zamknij teraz Safari i dotknij ikony Zadbany Pazurek na ekranie. Tam zalogujesz się kodem z e-maila."
+    : "Dotknij ikony Zadbany Pazurek na ekranie telefonu. Jeśli aplikacja otworzy się tutaj, po prostu kontynuuj.";
+}
+function openInstall(pre) {
+  installPre = !!pre;
+  $("installStep").textContent = installPre ? "Zanim zaczniesz" : "Jeszcze jedno";
+  const n = $("installInApp");
+  if (IN_APP) { n.hidden = false; n.innerHTML = "<b>Otworzyłeś/aś link w aplikacji (Instagram, Facebook lub TikTok).</b> Stąd nie da się dodać ikony. Dotknij <b>···</b> w prawym górnym rogu i wybierz <b>„Otwórz w przeglądarce”</b> (na iPhonie: <b>„Otwórz w Safari”</b>). Potem wróć do tej instrukcji."; }
+  else if (isIOS && /CriOS|FxiOS|EdgiOS/.test(navigator.userAgent)) { n.hidden = false; n.innerHTML = "Na iPhonie najprościej zrobić to w <b>Safari</b>. Skopiuj adres tej strony i wklej go w Safari."; }
+  else n.hidden = true;
+  $("installAfter").hidden = true; $("installDone").classList.remove("ghost"); $("installDone").textContent = "Dodałem/am, dalej"; $("installLater").textContent = "Zrobię to później";
+  renderInstall(); show("s-install"); scrollTo(0, 0);
+}
+$("installOs").onclick = e => { const b = e.target.closest("[data-os]"); if (b) { installOs = b.dataset.os; renderInstall(); } };
+$("installNow").onclick = async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt(); try { await installPrompt.userChoice; } catch (e) {} installPrompt = null; renderInstall();
+};
+function installNext() { ls.set("install_seen", "1"); installPre ? show("s-login") : nextStep(); }
+$("installDone").onclick = () => {
+  if (installPre && $("installAfter").hidden) {
+    $("installAfter").hidden = false; $("installDone").textContent = "Zaloguj się tutaj, w przeglądarce"; $("installDone").classList.add("ghost"); $("installLater").hidden = true;
+    $("installAfter").scrollIntoView({ behavior: "smooth", block: "center" }); return;
+  }
+  $("installLater").hidden = false; installNext();
+};
+$("installLater").onclick = installNext;
 
 // ---------- Krok 5: zdjęcia na start (lewa i prawa dłoń osobno) ----------
 const HAND = { L: "lewa", P: "prawa" };
@@ -369,11 +424,17 @@ function renderDzis() {
 
   renderDrills(wi); renderSupport(wi); renderMeet(); initPush();
   renderStreak(); renderCheckin(d); renderJa(); renderQd(d); renderDef();
-  renderMilestone(d); renderSkin(d);
+  renderMilestone(d); renderSkin(d); renderExPick();
   const tips = W.P90_TIPS.slice(); if (S.profile.cuticles) tips.push("Skórki: wieczorem wmasuj krem lub olejek. Gładka skórka mniej kusi do skubania.");
   $("tip").textContent = tips[d % tips.length];
   $("installHint").hidden = isStandalone();
   $("installText").textContent = isIOS ? "W Safari dotknij ··· obok paska adresu, potem „Udostępnij”, „Do ekranu głównego” i „Dodaj”." : "W Chrome dotknij menu ⋮, potem „Zainstaluj aplikację” lub „Dodaj do ekranu głównego”.";
+}
+
+function renderExPick() {
+  const on = !S.profile.cwiczenie; $("exPick").hidden = !on; if (!on) return;
+  const rec = Object.entries(W.P90_EX).filter(([, e]) => S.profile.typ && e.typy.includes(S.profile.typ)).map(([, e]) => e.name).slice(0, 2);
+  $("exPickRec").hidden = !rec.length; $("exPickRec").innerHTML = rec.length ? `Na podstawie Twoich odpowiedzi polecam: <b>${rec.map(esc).join("</b> lub <b>")}</b>.` : "";
 }
 
 // ---------- Spotkanie na żywo (czas polski) ----------
@@ -1046,19 +1107,20 @@ function renderDef() {
 
 // ---------- Pytania na start (też edycja z Profilu) ----------
 const Q_STEPS = ["ja", "powod", "wyzwalacze", "kiedy", "typ", "cwiczenie"];
+const qLen = () => qMode === "onb" ? 5 : Q_STEPS.length; // ćwiczenie wybiera się później, w aplikacji
 const QA = {};
 let qMode = "onb", qi = 0;
 function openQ(mode, only) {
   qMode = mode; qi = only ? Q_STEPS.indexOf(only) : 0;
   const p = S.profile || {};
   Object.assign(QA, { ja: p.ja || "", powod: p.powod || "", wyzwalacze: [...(p.wyzwalacze || [])], kiedy: p.kiedy || "", typ: p.typ || "", cwiczenie: p.cwiczenie || "" });
-  $("qSkip").hidden = mode !== "onb"; $("qStep").textContent = mode === "onb" ? "Krok 3 z 6" : "Profil";
+  $("qSkip").hidden = mode !== "onb"; $("qStep").textContent = mode === "onb" ? "Krok 3 z 5" : "Profil";
   renderQ(); show("s-q");
 }
 const recEx = () => Object.entries(W.P90_EX).filter(([, e]) => QA.typ && e.typy.includes(QA.typ)).map(([k]) => k);
 function renderQ() {
   const k = Q_STEPS[qi], single = qMode !== "onb";
-  $("qDots").innerHTML = single ? "" : Q_STEPS.map((_, i) => `<i class="${i < qi ? "done" : i === qi ? "on" : ""}"></i>`).join("");
+  $("qDots").innerHTML = single ? "" : Q_STEPS.slice(0, qLen()).map((_, i) => `<i class="${i < qi ? "done" : i === qi ? "on" : ""}"></i>`).join("");
   $("qBack").style.visibility = !single && qi > 0 ? "visible" : "hidden";
   const tile = (v, t, ic, on, sub) => `<button type="button" class="qt${on ? " on" : ""}" data-v="${v}" aria-pressed="${!!on}">${IC(ic)}<span><b>${esc(t)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span></button>`;
   let h = "";
@@ -1086,7 +1148,7 @@ function renderQ() {
   });
   const ta = $("qText");
   if (ta) { ta.oninput = () => { QA[k] = ta.value; qValid(); }; $("qBody").querySelectorAll("[data-insp]").forEach(b => b.onclick = () => { ta.value = QA.ja = b.dataset.insp; qValid(); }); }
-  $("qNext").textContent = single ? "Zapisz" : qi === Q_STEPS.length - 1 ? "Gotowe" : "Dalej";
+  $("qNext").textContent = single ? "Zapisz" : qi === qLen() - 1 ? "Gotowe" : "Dalej";
   qValid();
 }
 function qValid() {
@@ -1095,8 +1157,9 @@ function qValid() {
 }
 $("qBack").onclick = () => { if (qi > 0) { qi--; renderQ(); } };
 $("qNext").onclick = async () => {
-  if (qMode === "onb" && qi < Q_STEPS.length - 1) { qi++; renderQ(); scrollTo(0, 0); return; }
+  if (qMode === "onb" && qi < qLen() - 1) { qi++; renderQ(); scrollTo(0, 0); return; }
   const row = { ja: QA.ja.trim(), powod: QA.powod.trim() || null, wyzwalacze: QA.wyzwalacze, kiedy: QA.kiedy || null, typ: QA.typ || null, cwiczenie: QA.cwiczenie || null };
+  if (qMode === "onb" && !row.cwiczenie) delete row.cwiczenie;
   if (qMode === "onb" || !S.profile.profil2_at) row.profil2_at = new Date().toISOString();
   if (qMode !== "onb") { const k = Q_STEPS[qi]; Object.keys(row).forEach(x => { if (x !== k && x !== "profil2_at") delete row[x]; }); }
   $("qNext").disabled = true;

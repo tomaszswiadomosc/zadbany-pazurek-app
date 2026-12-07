@@ -603,3 +603,25 @@ body[data-v=v-dziennik] .urge-fab{bottom:calc(148px + env(safe-area-inset-bottom
 .hg3{background:linear-gradient(160deg,var(--c4s),#fff 60%);border-color:#F6DDB8}
 .hg3 .label,.hg3 .label .ic{color:var(--c4)}
 .hg-sec .hyg-step:first-of-type{border-top:1px solid var(--line);padding-top:14px}
+
+/* Instrukcja: dodaj aplikację na ekran (krok po kroku z podglądem przycisków) */
+.inst{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;counter-reset:inst}
+.inst li{counter-increment:inst;display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.inst li:before{content:counter(inst);flex:none;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font:700 17px var(--display)}
+.inst-t{flex:1;min-width:0;font-size:15px;line-height:1.35}
+.inst-t small{display:block;margin-top:4px;font-size:12.5px;color:var(--muted)}
+.inst-mock{flex:none}
+.ipill{display:inline-flex;align-items:center;gap:7px;background:#F2F2F7;color:#111;border-radius:12px;padding:8px 11px;font:600 13px system-ui,-apple-system,sans-serif;box-shadow:0 1px 0 rgba(0,0,0,.06),0 0 0 2px var(--accent)}
+.ipill i{display:grid;place-items:center;width:20px;height:20px;color:#0A84FF}
+.ipill i svg{width:20px;height:20px;fill:currentColor}
+.ipill i svg[fill=none]{fill:none}
+.ipill.round{border-radius:50%;padding:9px}
+.ipill.wide span{max-width:92px;line-height:1.15}
+.ipill.txt{background:none;box-shadow:0 0 0 2px var(--accent);color:#0A84FF;font-weight:700;font-size:15px}
+.iapp{display:flex;flex-direction:column;align-items:center;gap:3px;width:64px}
+.iapp img{width:46px;height:46px;border-radius:12px;box-shadow:0 4px 10px -4px rgba(14,42,68,.35)}
+.iapp small{font-size:10px;line-height:1.1;text-align:center;color:var(--muted)}
+.inst-after{display:flex;gap:14px;align-items:center;border:2px solid var(--accent)}
+.inst-after img{width:56px;height:56px;border-radius:14px;flex:none}
+.ex-pick{border:2px solid var(--c3,#7357E8);background:var(--c3s,#EEEAFE)}
+.ex-pick .label i{color:var(--c3,#7357E8)}
