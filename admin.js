@@ -95,15 +95,17 @@ async function grantAccess(l, action = "przyznaj") {
 function renderLeads() {
   const open = LEADS.filter(l => l.status === "nowe" || l.status === "w_kontakcie");
   const nowe = LEADS.filter(l => l.status === "nowe").length;
-  $("leadInfo").textContent = `Nowych: ${nowe} · do obsłużenia: ${open.length} · wszystkich: ${LEADS.length}. Program: po płatności kliknij „Opłacone, daj dostęp” (dostęp i mail z linkiem idą same). Przewodnik: po płatności kliknij „Opłacone, wyślij PDF” (mail z załącznikiem idzie sam).`;
+  $("leadInfo").textContent = `Nowych: ${nowe} · do obsłużenia: ${open.length} · wszystkich: ${LEADS.length}. Program: po płatności kliknij „Opłacone, daj dostęp” (dostęp i mail z linkiem idą same). E-book: po płatności kliknij „Opłacone, wyślij PDF” (mail z e-bookiem w załączniku idzie sam).`;
   document.querySelectorAll("[data-lf]").forEach(b => b.classList.toggle("ghost", b.dataset.lf !== LF));
   const rows = LF === "aktywne" ? open : LEADS;
+  const hasEbook = em => LEADS.some(x => x.oferta === "ebook" && x.email.toLowerCase() === em.toLowerCase() && (x.status === "oplacone" || x.status === "wyslany_dostep"));
   const hasPdf = em => LEADS.some(x => x.oferta === "przewodnik" && x.email.toLowerCase() === em.toLowerCase() && (x.status === "oplacone" || x.status === "wyslany_dostep"));
-  $("leadList").innerHTML = rows.map(l => { const pdf = l.oferta === "przewodnik", open = l.status === "nowe" || l.status === "w_kontakcie";
-    const rabat = !pdf && (hasPdf(l.email) || /przewodnik/i.test(l.wiadomosc || ""));
+  $("leadList").innerHTML = rows.map(l => { const pdf = l.oferta === "przewodnik" || l.oferta === "ebook", eb = l.oferta === "ebook", open = l.status === "nowe" || l.status === "w_kontakcie";
+    const rabat = !pdf && (hasPdf(l.email) || /przewodnik/i.test(l.wiadomosc || "")), czyt = !pdf && hasEbook(l.email);
     return `<div class="lead" data-id="${l.id}">
-    <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(l.imie)}</b><span class="row" style="gap:6px"><span class="pill of-${pdf ? "pdf" : "prog"}">${pdf ? "Przewodnik PDF · 17 zł" : l.oferta === "pakiet" ? "Program + hipnoza 1:1" : "Program · 37 zł"}</span><span class="pill st-${l.status}">${pdf && l.status === "wyslany_dostep" ? "PDF wysłany" : (LSTAT[l.status] || l.status)}</span></span></div>
+    <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(l.imie)}</b><span class="row" style="gap:6px"><span class="pill of-${pdf ? "pdf" : "prog"}">${eb ? "E-book · 49 zł" : pdf ? "Przewodnik PDF · 17 zł" : l.oferta === "pakiet" ? "Program + hipnoza 1:1" : "Program · 37 zł"}</span><span class="pill st-${l.status}">${pdf && l.status === "wyslany_dostep" ? (eb ? "E-book wysłany" : "PDF wysłany") : (LSTAT[l.status] || l.status)}</span></span></div>
     ${rabat ? `<div class="small" style="color:#17643A;font-weight:600">Ma przewodnik: dopłata 20 zł zamiast 37 zł</div>` : ""}
+    ${czyt ? `<div class="small" style="color:#17643A;font-weight:600">Kupił(a) e-book: program za 17 zł (kod CZYTELNIK)</div>` : ""}
     <div class="small">${esc(l.email)}${l.telefon ? ` · tel. <a href="tel:${esc(l.telefon.replace(/[^+0-9]/g, ""))}">${esc(l.telefon)}</a>` : ""}${l.profil ? " · " + esc(l.profil) : ""}</div>
     <div class="small muted">${new Date(l.created_at).toLocaleString("pl-PL", { dateStyle: "short", timeStyle: "short" })} ${l.co_obgryza ? ` · <b>${{ paznokcie: "paznokcie", skorki: "skórki", oba: "paznokcie i skórki" }[l.co_obgryza] || esc(l.co_obgryza)}</b>` : ""}${l.jak_dlugo ? ` · od: ${esc(l.jak_dlugo)}` : ""}${l.zrodlo ? " · źródło: " + esc(l.zrodlo) : ""}</div>
     ${l.wiadomosc ? `<div class="small" style="font-style:italic">„${esc(l.wiadomosc)}”</div>` : ""}
@@ -142,7 +144,7 @@ $("leadList").addEventListener("click", async e => {
     if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Na pewno opłacone? Kliknij jeszcze raz"; return; }
     b.disabled = true; b.textContent = "Wysyłam…";
     const r = await grantAccess(l, "przewodnik");
-    if (r === "mail") { l.status = "wyslany_dostep"; renderLeads(); return toast(`Gotowe. ${l.imie} dostał(a) przewodnik mailem.`); }
+    if (r === "mail") { l.status = "wyslany_dostep"; renderLeads(); return toast(`Gotowe. ${l.imie} dostał(a) ${l.oferta === "ebook" ? "e-book" : "przewodnik"} mailem.`); }
     b.disabled = false; b.dataset.sure = ""; b.textContent = "Opłacone, wyślij PDF";
     return toast("Nie udało się wysłać PDF automatycznie. Wyślij go z Gmaila i kliknij „Wysłałem PDF ręcznie”.");
   }
