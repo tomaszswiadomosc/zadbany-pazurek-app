@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Zadbany Pazurek">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=40">
+<link rel="stylesheet" href="style.css?v=41">
 </head>
 <body>
 <div class="app">
@@ -500,6 +500,10 @@
   <section id="v-profil" class="stack" hidden>
     <div class="seg2"><button type="button" data-go="postep" aria-pressed="false">Postęp</button><button type="button" data-go="profil" aria-pressed="true">Profil</button></div>
     <h1 class="big-h">Profil</h1>
+    <div class="card acc-card">
+      <div class="acc-av" id="accAv"></div>
+      <div class="acc-i"><div class="label">Zalogowane konto</div><b id="accName"></b><span id="accMail"></span><small class="muted" id="accStart"></small><a href="#" class="small" id="logoutTop">Wyloguj się z tego konta</a></div>
+    </div>
     <div class="card"><div class="label">Twoje odpowiedzi</div><div id="profRows" class="prof-rows"></div></div>
     <div class="card"><div class="top"><div class="label">Przypomnienia</div><b class="small" id="pushState"></b></div>
       <p class="small">Rano o 8:00, w południe o 13:00 i wieczorne podsumowanie dnia o wybranej godzinie.</p>
@@ -539,9 +543,9 @@
 <button class="urge-fab" id="urgeFab" type="button" hidden aria-label="Mam impuls"><i data-ic="bolt"></i><span>Mam impuls</span></button>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=40"></script>
-<script src="icons.js?v=40"></script>
-<script src="plan.js?v=40"></script>
-<script src="app.js?v=40"></script>
+<script src="config.js?v=41"></script>
+<script src="icons.js?v=41"></script>
+<script src="plan.js?v=41"></script>
+<script src="app.js?v=41"></script>
 </body>
 </html>

@@ -625,3 +625,12 @@ body[data-v=v-dziennik] .urge-fab{bottom:calc(148px + env(safe-area-inset-bottom
 .inst-after img{width:56px;height:56px;border-radius:14px;flex:none}
 .ex-pick{border:2px solid var(--c3,#7357E8);background:var(--c3s,#EEEAFE)}
 .ex-pick .label i{color:var(--c3,#7357E8)}
+/* Profil: zalogowane konto */
+.card.acc-card{display:flex;flex-direction:row;align-items:center;gap:14px;text-align:left}
+.acc-av{flex:none;width:52px;height:52px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font:700 22px var(--display);text-transform:uppercase}
+.acc-i{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.acc-i b{font-size:17px}
+.acc-i span{font-size:14px;overflow-wrap:anywhere}
+.acc-i small{font-size:12.5px}
+.acc-badge{display:inline-block;margin-left:4px;padding:2px 8px;border-radius:99px;background:var(--c4s,#FFF0DF);color:var(--c4,#EE8A22);font:700 11px var(--display);letter-spacing:.06em;text-transform:uppercase;vertical-align:middle}
+.acc-card .btn.slim{flex:none;width:auto;padding:8px 12px}

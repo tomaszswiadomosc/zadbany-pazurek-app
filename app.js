@@ -1300,7 +1300,18 @@ $("exSheetX").onclick = closeExSheet;
 $("exSheet").onclick = e => { if (e.target === $("exSheet")) closeExSheet(); };
 
 // ---------- Profil ----------
+function renderAccount() {
+  const p = S.profile, name = [p.first_name, p.last_name].filter(Boolean).join(" ") || "Bez imienia";
+  $("accAv").textContent = ((p.first_name || "")[0] || "") + ((p.last_name || "")[0] || "") || "?";
+  $("accName").innerHTML = esc(name) + (p.is_admin ? ' <span class="acc-badge">Trener</span>' : "");
+  $("accMail").textContent = S.user.email || p.email || "";
+  const sd = p.start_date ? new Date(p.start_date + "T12:00:00").toLocaleDateString("pl-PL", { day: "numeric", month: "long", year: "numeric" }) : "";
+  const d = dayRaw();
+  $("accStart").textContent = sd ? `Start programu: ${sd} · dzień ${d > 90 ? d + " (po programie)" : d + " z 90"}` : "";
+}
+$("logoutTop").onclick = e => { e.preventDefault(); sb.auth.signOut(); };
 function renderProfil() {
+  renderAccount();
   const p = S.profile, lab = (arr, v) => (arr.find(x => x[0] === v) || [])[1];
   const trig = (p.wyzwalacze || []).map(v => lab([...W.P90_TRIG.emocje, ...W.P90_TRIG.miejsca], v)).filter(Boolean).join(", ");
   const rows = [["ja", "quote", "Kim się stajesz", p.ja], ["powod", "heart", "Dlaczego chcesz przestać", p.powod], ["cwiczenie", "hand", "Twoje ćwiczenie", (W.P90_EX[p.cwiczenie] || {}).name],
